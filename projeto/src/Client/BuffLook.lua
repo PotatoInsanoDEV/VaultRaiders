@@ -111,7 +111,7 @@ WEAR.Guard = { { "shield", "shield", "shield" }, 2, function(pieces, s)
 end }
 
 WEAR.Immune = { { "buff.shellEdge", "buff.shellGlass" }, 2, function(pieces, s)
-	local size = 2.85 * s.tall * (1 + 0.015 * sin(s.age * 4)) * (0.6 + 0.4 * s.level)
+	local size = 2.85 * s.tall * (1 + 0.015 * sin(s.age * 4)) * (0.88 + 0.12 * s.level)
 	local frame = CFrame.new(s.ground - UP * 0.1) * CFrame.Angles(0, s.age * 0.35, 0)
 	local shine = math.max(0, sin(s.age * 2.2)) ^ 6 * 0.14 -- a wave of light now and then
 	local settled = clamp(s.age / 0.5, 0, 1)

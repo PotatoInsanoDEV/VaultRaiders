@@ -931,12 +931,12 @@ Skills.RedcliffSword = {
 			beast(cast, "archerBat", flight + 0.2, function(age)
 				local t = clamp(age / flight, 0, 1)
 				local burst = clamp((age - flight) / 0.2, 0, 1)
-				return CFrame.lookAt(from:Lerp(to, t), to + cast.look) * REARED, size * (0.7 + 0.9 * t) * (1 - burst ^ 2), 8 + 30 * cos(age * 30)
+				return CFrame.lookAt(from:Lerp(to, t), to + cast.look) * REARED, size * (0.75 + 1.05 * t) * (1 - burst ^ 2), 8 + 30 * cos(age * 30)
 			end)
 		end)
 		cast.hits(function()
 			for i = 1, 3 do
-				cast.at(cast.contact + (i - 1) * 0.04, tap, cast, onLine(cast, i * 0.3, (i % 2 - 0.5) * 2), 5, 4, true)
+				cast.at(cast.contact + (i - 1) * 0.04, tap, cast, onLine(cast, i * 0.3, (i % 2 - 0.5) * 2), 3.8, 4, true)
 			end
 			-- the blood flies home
 			local count = math.max(3, Art.many(cast, 6))
@@ -1078,10 +1078,10 @@ Skills.FlameEdge = {
 				local beat = 12 + 30 * cos(age * 19)
 				if age < flight then
 					local t = age / flight
-					return CFrame.lookAt(from:Lerp(to, t), to + cast.look) * REARED, size * (0.5 + 0.8 * t), beat
+					return CFrame.lookAt(from:Lerp(to, t), to + cast.look) * REARED, size * (0.55 + 1.05 * t), beat
 				end
 				local t = (age - flight) / climb
-				return along(rise, clamp(t, 0, 0.97)) * REARED:Lerp(CFrame.identity, clamp(t * 3, 0, 1)), size * 1.3 * clamp((1 - t) / 0.3, 0, 1) ^ 0.6, beat
+				return along(rise, clamp(t, 0, 0.97)) * REARED:Lerp(CFrame.identity, clamp(t * 3, 0, 1)), size * 1.6 * clamp((1 - t) / 0.3, 0, 1) ^ 0.6, beat
 			end)
 		end)
 		cast.hits(function()
@@ -1092,7 +1092,7 @@ Skills.FlameEdge = {
 					local at = onLine(cast, 0.14 + i * 0.165, (i % 2 - 0.5) * 3)
 					local ground = Art.floorOf(cast, at)
 					if i % 2 == 1 then
-						tap(cast, at + UP, 6, 4, true)
+						tap(cast, at, 4.2, 4, true)
 						Energy.cracks(ground, cast.palette, { radius = 6, time = 1.15 - late, slabs = i == 3 and Art.many(cast, 4) or 0, rocks = 0 })
 					end
 					Art.blaze(cast, { ground - cast.look:Cross(UP) * (i % 2 - 0.5) * 5 }, { radius = 2.2 * cast.big, height = 6.5, time = 0.95 - late, count = 3 })

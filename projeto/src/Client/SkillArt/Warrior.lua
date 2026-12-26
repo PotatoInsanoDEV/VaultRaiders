@@ -333,11 +333,10 @@ Art.draw("warriorNeck", function(shape, p)
 			local along = (NECK(t + 0.01) - NECK(t - 0.01)).Unit
 			local back = across:Cross(along) -- away from the belly
 			local r = (2.1 - 0.95 * t) * (1 + (i % 2) * 0.07) + grow -- scales overlap like rings
-			local row, light = {}, {}
+			local row = {}
 			for k = 0, SIDES - 1 do
 				local angle = (k + 0.5) / SIDES * TAU
 				row[k] = shape:point(NECK(t) + across * sin(angle) * r * 0.86 + back * cos(angle) * r)
-				light[k] = k
 			end
 			for k = 0, previous and SIDES - 1 or -1 do
 				local j = (k + 1) % SIDES
@@ -401,8 +400,8 @@ local function frameOf(cast, point) -- on a floor point, looking ahead
 	return CFrame.lookAt(point, point + cast.look)
 end
 
--- Where the hero is in a Dash: place(age since the start) -> root position. Stays at the
--- end of the run even when he walks on. Without a hero it follows the plan.
+-- Where the hero is in a Dash: where(age since the start) -> root position, studs done.
+-- Stays at the end of the run even when he walks on. Without a hero it follows the plan.
 local function runner(cast)
 	local far = 0
 	return function(age)
@@ -429,6 +428,9 @@ end
 -- Burst of a hit like Art.blow, with fewer pieces (streaks, one glint), for skills that
 -- strike many times. `ring` adds the ring.
 local function strike(cast, position, size, streaks, ring)
+	if cast.stopped then
+		return
+	end
 	size = Art.fit(position, size * cast.big * clamp(Kit.viewDistance(position) / 24, 1, 1.6))
 	position = v3(position.X, math.max(position.Y, cast.start.Y - cast.drop + size * 0.55), position.Z)
 	Energy.impact(position, cast.palette, { size = size, streaks = Art.many(cast, streaks), glints = streaks > 3 and Art.many(cast, 1) or 0, ring = ring == true })
@@ -604,10 +606,11 @@ Skills.RedcliffSword = {
 	energy = { "ring", "slash", "impact", "cracks", "glint" },
 	pieces = { "warriorCrown", "warriorDrop" },
 	play = function(cast)
-		local radius = cast.skill.Radius * cast.big
+		local grow = cast.awake and 1.1 or 1 -- it already reaches the camera
+		local radius = cast.skill.Radius * grow
 		cast.at(cast.contact - 0.1, function()
-			Art.slash(cast, 6, 1, cast.skill.Radius, { turn = 0, dip = 3, time = 0.42 })
-			Art.slash(cast, -6, 1, cast.skill.Radius, { turn = 180, dip = 3, time = 0.42 })
+			Art.slash(cast, 6, 1, radius / cast.big, { turn = 0, dip = 3, time = 0.42 })
+			Art.slash(cast, -6, 1, radius / cast.big, { turn = 180, dip = 3, time = 0.42 })
 		end)
 		cast.hits(function()
 			local ground = Art.floorOf(cast, Art.stand(cast).Position)
@@ -1180,7 +1183,7 @@ Skills.CelestialEdge = {
 			end
 			-- a cut through the whole circle, every time from another side
 			local way = CFrame.new(center + UP * (2.6 + n % 3 * 1.3)) * CFrame.Angles(0, n * 2.1, 0) * CFrame.Angles(0, 0, rad(n % 2 == 0 and 26 or -22))
-			Energy.slash(way * CFrame.new(0, 0, radius * 0.25), cast.palette, { radius = radius * 0.78, side = n % 2 == 0 and 1 or -1, time = 0.3 })
+			Energy.slash(way * CFrame.new(0, 0, radius * 0.25), cast.palette, { radius = skill.Radius * 0.78, side = n % 2 == 0 and 1 or -1, time = 0.3 })
 			Art.shake(cast, center, 0.4, 70)
 			Art.dread(cast, center, radius, 1)
 		end)

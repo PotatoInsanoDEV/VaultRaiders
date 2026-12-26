@@ -15,7 +15,7 @@ local BuffLook = require(script.Parent:WaitForChild("BuffLook"))
 
 local FAR, NEAR = 100, 90 -- studs from the camera: looks end beyond the first, begin within the second
 local STEP = 0.08 -- seconds between two looks at the attributes
-local DELAY = 0.18 -- the cast shows first
+local DELAY, SHELL_DELAY = 0.18, 1 -- the cast shows first, and has a gem of its own
 local localPlayer = Players.LocalPlayer
 local phone = UserInputService.TouchEnabled
 
@@ -39,7 +39,7 @@ local function refresh(character, worn, now, eye)
 		local left = type(ends) == "number" and ends - now or 0
 		local one = worn[kind]
 		if left > 0 and not one then
-			one = { since = now, element = character:GetAttribute("BuffElement") }
+			one = { since = now, delay = kind == "Immune" and left > 1.6 and SHELL_DELAY or DELAY, element = character:GetAttribute("BuffElement") }
 			worn[kind] = one
 		elseif left <= 0 and one then
 			letGo(worn, kind)
@@ -60,7 +60,7 @@ local function refresh(character, worn, now, eye)
 			if one.look and (hidden or one.look.stopped) then
 				one.look.stop()
 				one.look = nil
-			elseif not one.look and not hidden and far < NEAR and now - one.since > DELAY then
+			elseif not one.look and not hidden and far < NEAR and now - one.since > one.delay then
 				body.mine = mine
 				one.look = BuffLook.wear(kind, body, Art.PALETTES[one.element] or Art.PALETTES.Steel, not mine or phone or running > 3)
 				one.asked = os.clock()

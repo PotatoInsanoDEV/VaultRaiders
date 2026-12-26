@@ -338,8 +338,15 @@ end
 -- Lightning jumps along the weapon in short bursts.
 function extra.StormCleaver(aura)
 	local bolts = {}
+	if not aura.live and aura.class == "Archer" then -- a bolt that stands still would cross his face
+		return
+	end
+	local low, key = aura.low, aura.class .. aura.id
+	if not aura.live and aura.class == "Mage" then -- only around the head of the staff, clear of hers
+		low, key = aura.heart.Y - 0.2, key .. "still"
+	end
 	for i = 1, aura.live and 6 or 1 do
-		local part = Pieces.part(aura.class .. aura.id, "arc" .. i, aura.paint, { form = aura.form, seed = i, low = aura.low })
+		local part = Pieces.part(key, "arc" .. i, aura.paint, { form = aura.form, seed = i, low = low })
 		bolts[i] = aura:weld(part, aura.main)
 		bolts[i].Transparency = aura.live and 1 or 0
 	end

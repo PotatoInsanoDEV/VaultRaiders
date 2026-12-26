@@ -25,7 +25,7 @@ local CombatService = {}
 
 CombatService.EnemyDied = Instance.new("BindableEvent")
 
-local lastAttack = {} -- [player] = os.clock()
+local lastAttack = {} -- [player] = os.clock() from which his next basic attack is counted
 local skillReadyAt = {} -- [player] = { First =, Second = }: os.clock() when each works again, whatever the weapon
 local invulnerable = {} -- [player] = os.clock() when the ultimate stops protecting him
 local damageLog = {} -- [enemyModel] = { [player] = totalDamage }
@@ -38,6 +38,7 @@ local ESCAPE_SPEED = 40 -- studs per second: nobody runs apart faster while a bl
 local CHARGE_PER_HIT = 2.5 -- of 100; hitting several enemies counts for each
 local CHARGE_PER_KILL = 5
 local CHARGE_WHEN_HURT = 3
+local JITTER = 0.06 -- seconds a basic attack may arrive early; the next one waits that much longer
 local FARTHEST_AIM = 2000 -- studs: no honest client points farther
 local EXTRA_REACH = 4 -- studs of a basic attack beyond its range, for monsters on the move
 local FRONT = 0.4 -- cosine of the cone in which a basic attack finds its own target
@@ -53,9 +54,11 @@ local function charge(player, amount)
 end
 
 -- Tells every client to animate a validated action. ActionSeq is set last: clients
--- react to it and then read the other attributes.
-local function broadcastAction(character, action, target)
+-- react to it and then read the other attributes. ActionSkill: id of the weapon skill, if
+-- it is one.
+local function broadcastAction(character, action, target, skillId)
 	character:SetAttribute("Action", action)
+	character:SetAttribute("ActionSkill", skillId)
 	character:SetAttribute("ActionTarget", target)
 	character:SetAttribute("ActionSeq", (character:GetAttribute("ActionSeq") or 0) + 1)
 end
@@ -304,10 +307,11 @@ Remotes.Get("RequestAttack").OnServerEvent:Connect(function(player, enemyModel, 
 	end
 	local now = os.clock()
 	local wait = attackWait(player, classInfo)
-	if now - (lastAttack[player] or -math.huge) < wait then
+	local due = (lastAttack[player] or -math.huge) + wait
+	if now < due - JITTER then
 		return
 	end
-	lastAttack[player] = now
+	lastAttack[player] = math.max(now, due)
 
 	local character = player.Character
 	local share = CLEAVE[PlayerDataService.Get(player).Class]
@@ -364,7 +368,7 @@ Remotes.Get("RequestAbility").OnServerEvent:Connect(function(player, aim, second
 	local slot = second and "Second" or "First"
 	local remaining = (ready[slot] or 0) - now
 	if remaining > 0 then -- SkillBar knows the first skill by the first word
-		notify(player, (second and "Segunda habilidade" or "Habilidade") .. " em recarga (" .. math.ceil(remaining) .. "s)", "warning")
+		notify(player, (second and "Segunda habilidade" or "Habilidade") .. " em recarga (" .. math.ceil(remaining - 0.01) .. "s)", "warning")
 		return
 	end
 	local cooldown = skill.Cooldown * PassiveService.Stats(player).Cooldown
@@ -384,7 +388,7 @@ Remotes.Get("RequestAbility").OnServerEvent:Connect(function(player, aim, second
 	})
 	Remotes.Get("PlayVFX"):FireAllClients("Skill", from, target, vfxColor(player), character, aimed, skill.Id, data.Class)
 	combo[player] = nil
-	broadcastAction(character, "Skill" .. skill.Move, target)
+	broadcastAction(character, "Skill" .. skill.Move, target, skill.Id)
 	notify(player, skill.Name .. "!", second and "ability2" or "ability", cooldown)
 end)
 

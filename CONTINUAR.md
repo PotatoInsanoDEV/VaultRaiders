@@ -4,7 +4,7 @@ Foto do projeto tirada em 26/12/2026, no fim da tarde.
 
 ## Para você (leia só isto)
 
-1. Copie a pasta `VaultRaiders` inteira para o outro PC (pen drive, Google Drive, OneDrive...).
+1. No GitHub, clique em **Code > Download ZIP** e extraia a pasta (ou copie a pasta `VaultRaiders` por pen drive).
 2. Instale o **Roblox Studio** e entre na sua conta.
 3. Para **jogar**, dê dois cliques em `JOGO_ESTAVEL.rbxl` e aperte Play (F5).
 4. Para **continuar com o Claude**, abra o app do Claude nesse PC, escolha a pasta `VaultRaiders` e mande:
@@ -63,7 +63,8 @@ Pergunta em aberto, sem resposta dele: subir de nível não aumenta vida nem dan
 | Placas cinza na entrada das Catacumbas (`CatacombBuilder.lua`) e cidade sem chão na volta (cortina em `ArenaArt.client.lua`) | Corrigido, falta ver no Studio |
 | Altar, ferreiro, passivas, preview VER, servidor das primeiras habilidades | Prontos, só testados fora do Studio |
 | Desenhos das 48 primeiras habilidades | Escritos nos 4 arquivos de `src/Client/SkillArt`; os agentes não tinham terminado de revisar |
-| Auras por arma (`WeaponAura.lua`) e transformações por arma (`Awakenings/`, `AwakeningForms.lua`) | Desenhadas (ver `prints/auras_armas.png` e `prints/transformacoes_armas.png`), revisão dos agentes não terminada, falta ver no Studio |
+| Transformações por arma (`Awakenings/`, `AwakeningForms.lua`) | Prontas, 40 formas, falta ver no Studio |
+| Auras por arma (`WeaponAura.lua`) | Desenhadas (ver `prints/auras_armas.png`), revisão não terminada, falta ver no Studio |
 | Mira (`Aim.lua`, `AimMarks.client.lua`, `Attack.client.lua`) | Escrita, em andamento, **ainda não ligada** ao SkillBar e ao Main |
 | Segunda habilidade: regras no servidor | Em andamento |
 | Segunda habilidade: aura dos buffs (`BuffAura.client.lua`) | Começada |

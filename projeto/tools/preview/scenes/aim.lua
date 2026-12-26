@@ -3,10 +3,12 @@
 --   which = First|Second|Ultimate   state = held|idle|back|cast
 --   x z   = where the crosshair points, studs from the hero (-z is ahead)
 --   more words: bumpy (uneven floor), top|low|side|first (camera), plain (no arena), hud (all buttons), far=studs
--- node tools/preview/run.mjs tools/preview/scenes/aim.lua out.png --jobs 1 --size 640x400 MODE="..."
--- node tools/preview/gui.mjs tools/preview/scenes/aim.lua out.png --world [--touch] --mode "..."  with the crosshair
+-- Several pictures of one arena: join them with "/"; the n-th is taken at --time (n - 1) * 6.
+-- node tools/preview/run.mjs tools/preview/scenes/aim.lua out.png --jobs 1 --size 64x64 MODE=test
+-- node tools/preview/gui.mjs tools/preview/scenes/aim.lua out.png --world [--touch] --mode "..."
 local v2, v3, rgb = Vector2.new, Vector3.new, Color3.fromRGB
-local words = string.split(MODE or "Mage FlameEdge First held 3 -22", " ")
+local pictures = string.split(MODE or "Mage FlameEdge First held 3 -22", "/")
+local words = string.split(pictures[1], " ")
 local has = {}
 for _, word in ipairs(words) do
 	has[word] = true
@@ -14,7 +16,7 @@ end
 
 ---------------------------------------------------------------- rules
 if words[1] == "test" then
-	local hero = character("Mage", CFrame.new(2000, 0, 0), { WeaponSkill = "FlameEdge", WeaponSkill2 = "FlameEdge2", SkillReach = 1.2 })
+	local hero = character("Mage", CFrame.new(2000, 0, 0), { WeaponSkill = "FlameEdge", WeaponSkill2 = "FlameEdge2" })
 	hero.PrimaryPart.Anchored = false -- else nobody may turn him
 	workspace.CurrentCamera.CFrame = CFrame.lookAt(v3(2000, 14, 16), v3(2000, 2, -8))
 	local Aim = module("Aim")
@@ -61,7 +63,7 @@ if words[1] == "test" then
 
 	local group = { monster(0, -10), monster(3, -12), monster(-2, -13), monster(14, 4) }
 	check("circle", #Aim.inCircle(group, v3(0, 0, -12), 5) == 3)
-	check("lane", #Aim.inLane(group, zero, front, 11, 4) == 2) -- the third is too far, the fourth behind
+	check("lane", #Aim.inLane(group, zero, front, 11, 4) == 2) -- the third is too far, the fourth beside
 	check("lane counts the body", #Aim.inLane({ monster(3.2, -5) }, zero, front, 11, 4) == 1 and #Aim.inLane({ monster(3.5, -5) }, zero, front, 11, 4) == 0)
 	local best = Aim.bestPoint(group, zero, 20, 6)
 	check("a tap takes the group", best and #Aim.inCircle(group, best, 6) == 3)
@@ -75,7 +77,7 @@ if words[1] == "test" then
 	check("the best lane", way and #Aim.inLane(group, zero, way, 20, 6) == 3)
 
 	local volley = Aim.shots(group, zero, front, { Kind = "Volley", Range = 40, Hits = 5 })
-	check("volley: each one before anybody twice", #volley == 5 and volley[1] == group[1] and volley[4] == group[1] and volley[3] == group[3])
+	check("volley: each one before anybody twice", #volley == 5 and volley[1] == group[1] and volley[4] == group[1] and volley[2] == group[3] and volley[3] == group[2]) -- the third stands closer to the line
 	local chain = Aim.shots(group, zero, front, { Kind = "Chain", Range = 40, Hits = 6, Hop = 14 })
 	check("chain hops within its reach", #chain == 3 and chain[1] == group[1])
 	check("chain takes who stands behind when nobody is ahead", Aim.shots({ group[4] }, zero, front, { Kind = "Chain", Range = 40, Hits = 6, Hop = 14 })[1] == group[4])
@@ -106,7 +108,12 @@ if words[1] == "test" then
 	check("in a fight", Aim.fight and Aim.free())
 	local spot = Aim.spot("First")
 	check("the circle lands where it is aimed", near(spot.point, v3(1986, 0, -20), 0.2))
-	check("passives enlarge it", math.abs(spot.radius - 18) < 0.01 and math.abs(spot.range - 43.2) < 0.01)
+	local bare = module("WeaponSkills").Get("Mage", "FlameEdge")
+	check("its real size", spot.radius == bare.Radius and spot.range == bare.Range)
+	Aim.stats = table.clone(Aim.stats)
+	Aim.stats.SkillReach = 1.2
+	spot = Aim.spot("First")
+	check("passives enlarge the circle, not the range", math.abs(spot.radius - bare.Radius * 1.2) < 0.01 and spot.range == bare.Range)
 	aimAt(v3(5, 2.5, -18))
 	check("a monster under the crosshair", Aim.over ~= nil and Aim.over.model == target)
 	check("and the circle on its feet", near(Aim.spot("First").point, v3(2005, 0, -18), 0.1))
@@ -123,9 +130,15 @@ if words[1] == "test" then
 	local look = hero.PrimaryPart.CFrame.LookVector
 	check("the hero has turned to the aim", look:Dot(v3(5, 0, -18).Unit) > 0.98)
 	check("and may turn by himself again", hero:FindFirstChildOfClass("Humanoid").AutoRotate == true)
-	fire("Notify", "Meteoro!", "ability")
+	fire("Notify", "Meteoro!", "ability", 7)
 	check("the cooldown began", not Aim.ready("First") and Aim.ready("Second"))
 	Aim.touch, Aim.pretend = true, nil
+	local size = Aim.skill("Second").Radius or 0
+	Aim.stats.ThirdEcho = true
+	fire("Notify", "Muralha!", "ability", 7)
+	check("the third skill is larger", (Aim.skill("Second").Radius or 0) > size * 1.2)
+	fire("Notify", "Muralha!", "ability", 7)
+	check("the fourth is not", (Aim.skill("Second").Radius or 0) == size)
 	task.wait(0.3)
 	check("a tap on a phone finds them alone", Aim.press("Second") and #Aim.spot("Second").preys == 2 and Aim.release("Second"))
 	module("HudKit").Busy = true
@@ -159,7 +172,16 @@ elseif builder then
 	require(builder).Build(def)
 end
 
-local character_ = character(class, CFrame.new(origin), { Weapon = string.gsub(id, "2$", ""), WeaponSkill = string.gsub(id, "2$", ""), WeaponSkill2 = string.sub(id, -1) == "2" and id or id .. "2" })
+-- what the server would write on the hero
+local function arm(hero, own, skill)
+	local weapon = string.gsub(skill, "2$", "")
+	hero:SetAttribute("Weapon", weapon)
+	hero:SetAttribute("WeaponSkill", weapon)
+	hero:SetAttribute("WeaponSkill2", weapon .. "2")
+	hero:SetAttribute("Class", own)
+end
+local hero = character(class, CFrame.new(origin), { Weapon = string.gsub(id, "2$", "") })
+arm(hero, class, id)
 local camera = workspace.CurrentCamera
 local views = {
 	game = { v3(6, 12, 15), v3(1, 2, -9) }, top = { v3(0, 52, 8), v3(0, 0, -14) }, low = { v3(3, 3.4, 13), v3(0, 3.4, 0) },
@@ -204,29 +226,48 @@ fire("WaveStatus", { Title = "ONDA 3", Wave = 3, Remaining = 6 })
 task.wait(has.plain and 5 or 9)
 camera.CFrame = CFrame.lookAt(origin + view[1], origin + view[2]) -- the arena has turned it
 
-local x, z = tonumber(words[5] or "0"), tonumber(words[6] or "-20")
-if not TOUCH then
-	Aim.touch = false
-	Aim.pretend = Aim.project(camera, origin + v3(x, tonumber(words[7] or "0") or 0, z))
-end
-task.wait(0.4)
-if state ~= "idle" then
-	Aim.press(which)
-	if TOUCH then
-		Aim.drag(which, v2(x, z) * 4)
+local function pose(list)
+	local x, z = tonumber(list[5] or "0"), tonumber(list[6] or "-20")
+	if not TOUCH then
+		Aim.touch = false
+		Aim.pretend = Aim.project(camera, origin + v3(x, tonumber(list[7] or "0") or 0, z))
 	end
-	if state == "back" then
-		Aim.drag(which, v2(60, -60))
+	Aim.cancel()
+	task.wait(0.4)
+	local button = list[3]
+	if list[4] == "idle" then
+		return
+	end
+	Aim.cooldown(button, 0)
+	Aim.press(button)
+	if TOUCH then
+		Aim.drag(button, v2(x, z) * 4)
+	end
+	if list[4] == "back" then
+		Aim.drag(button, v2(60, -60))
 		task.wait(0.2)
-		Aim.drag(which, v2(2, 2))
+		Aim.drag(button, v2(2, 2))
 	end
 	task.wait(1.2)
-	if state == "cast" then
-		Aim.release(which)
-		fire("PlayDamageEffect", origin, 40, character_)
+	if list[4] == "cast" then
+		Aim.release(button)
+		fire("PlayDamageEffect", origin, 40, hero)
 		task.wait(0.07)
 	end
 end
 Lighting.PreviewSky, Lighting.PreviewHorizon = rgb(58, 62, 120), rgb(150, 126, 158)
 Lighting.PreviewAmbient, Lighting.PreviewSun = rgb(150, 138, 172), rgb(170, 146, 126)
+pose(words)
+if #pictures > 1 then
+	local began = os.clock()
+	task.spawn(function()
+		for i = 2, #pictures do
+			task.wait(began + (i - 2) * 6 + 0.05 - os.clock())
+			local list = string.split(pictures[i], " ")
+			arm(hero, list[1], list[2])
+			task.wait(list[4] == "cast" and began + (i - 1) * 6 - 1.72 - os.clock() or 3.5) -- the skill is baked
+			pose(list)
+		end
+	end)
+end
 return { shots = { { from = origin + view[1], to = origin + view[2], fov = 70 } } }

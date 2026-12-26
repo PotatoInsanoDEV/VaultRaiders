@@ -3,6 +3,7 @@
 --   parado    never steps back, clicks slowly
 --   comum     keeps his distance (Mage, Archer) or steps out between some boss swings
 --   sem R/F   like comum, but never uses the ultimate or the awakening
+-- All of them point their skills at a monster, a little beside it, and use both.
 local Services = game:GetService("ServerScriptService").Server.Services
 local Modules = game:GetService("ReplicatedStorage").Modules
 local ClassData = require(Modules.ClassData)
@@ -42,15 +43,17 @@ local function flat(offset)
 	return v3(offset.X, 0, offset.Z)
 end
 
--- Would a player press Q now? aim: the way to what he looks at; around(radius) counts.
+-- Would a player press the button now? aim: the way to what he looks at; around(radius) counts.
 local function worthwhile(skill, aim, around, need)
 	local kind = skill.Kind
-	if kind == "Chain" or kind == "Volley" then
+	if kind == "Buff" or kind == "Ward" and not skill.Radius then
+		return around(20) >= need
+	elseif kind == "Chain" or kind == "Volley" then
 		return around(skill.Range) >= need
 	elseif kind == "Line" or kind == "Dash" then
 		return aim.Magnitude <= skill.Range
 	elseif skill.Range and skill.Range > 0 then
-		return math.abs(aim.Magnitude - skill.Range) < skill.Radius - 2
+		return aim.Magnitude < skill.Range + skill.Radius - 2
 	end
 	return around(math.min(skill.Taunt or skill.Radius, 11)) >= need
 end
@@ -66,7 +69,7 @@ local function play(class, bot)
 	end
 	player:LoadCharacter()
 	local character = player.Character
-	local skill = WeaponSkills.On(data, data.Equipment.Weapon)
+	local first, second = WeaponSkills.On(data, data.Equipment.Weapon), WeaponSkills.On(data, data.Equipment.Weapon, true)
 	local body, root = character:FindFirstChildOfClass("Humanoid"), character.PrimaryPart
 	local result = { wave = 0, left = {}, times = {}, cleared = 0, ults = 0, awakenings = 0 }
 
@@ -122,8 +125,8 @@ local function play(class, bot)
 		table.sort(list, function(a, b)
 			return a.offset.Magnitude < b.offset.Magnitude
 		end)
-		local first = list[1]
-		if not first then
+		local closest = list[1]
+		if not closest then
 			body:MoveTo(v3())
 			continue
 		end
@@ -137,9 +140,9 @@ local function play(class, bot)
 
 		if now >= nextThought then -- where to go, five times a second
 			nextThought = now + 0.2
-			local distance = first.offset.Magnitude
+			local distance = closest.offset.Magnitude
 			local goal = root.Position
-			local toward = distance > 0.1 and first.offset.Unit or v3(0, 0, -1)
+			local toward = distance > 0.1 and closest.offset.Unit or v3(0, 0, -1)
 			if far then
 				if distance > info.AttackRange - 6 then
 					goal += toward * 6
@@ -172,7 +175,7 @@ local function play(class, bot)
 		if now < nextClick then
 			continue
 		end
-		nextClick = now + info.AttackCooldown + rng:NextNumber(0.02, careful and 0.12 or 0.25)
+		nextClick = now + character:GetAttribute("AttackWait") + rng:NextNumber(0.02, careful and 0.12 or 0.25)
 		if powers and (character:GetAttribute("AwakenCharge") or 0) >= 100 and (boss or #list >= 4) then
 			send(player, "RequestAwaken")
 			result.awakenings += 1
@@ -180,17 +183,20 @@ local function play(class, bot)
 		local aim = boss and flat(boss.PrimaryPart.Position - root.Position) or list[math.ceil(#list / 2)].offset
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + (aim.Magnitude > 0.1 and aim or v3(0, 0, -1)))
 		local ultimate = info.Ultimate
-		if worthwhile(skill, aim, around, boss and 1 or 2) then
-			send(player, "RequestAbility")
+		local point = root.Position + aim + v3(rng:NextNumber(-2, 2), -3, rng:NextNumber(-2, 2))
+		if worthwhile(second, aim, around, boss and 1 or 2) then
+			send(player, "RequestAbility", point, true)
 		end
-		local shift = ultimate.Range or 0
-		if powers and math.abs(aim.Magnitude - shift) < ultimate.Radius - 6 and (boss or #list >= 5) then
+		if worthwhile(first, aim, around, boss and 1 or 2) then
+			send(player, "RequestAbility", point)
+		end
+		if powers and aim.Magnitude < (ultimate.Range or 0) + ultimate.Radius - 6 and (boss or #list >= 5) then
 			local before = character:GetAttribute("ActionSeq")
-			send(player, "RequestUltimate")
+			send(player, "RequestUltimate", point)
 			result.ults += character:GetAttribute("ActionSeq") ~= before and character:GetAttribute("Action") == "Ultimate" and 1 or 0
 		end
 		if rng:NextNumber() < (careful and 0.92 or 0.8) then -- a click may miss
-			send(player, "RequestAttack", first.model)
+			send(player, "RequestAttack", closest.model, point)
 		end
 	end
 	result.bossLeft = 0
@@ -223,7 +229,7 @@ local function average(list, key)
 end
 
 say("class    bot      reached the boss, won   health left after waves 1 2 3 4      seconds 1 2 3 4        boss health left when lost")
-for _, class in ipairs({ "Warrior", "Mage", "Archer", "Tank" }) do
+for _, class in ipairs({ ONLY }) do
 	for _, bot in ipairs({ "parado", "comum", "sem R/F" }) do
 		local results, wins, met, lost, lostCount = {}, 0, 0, 0, 0
 		for i = 1, RUNS do

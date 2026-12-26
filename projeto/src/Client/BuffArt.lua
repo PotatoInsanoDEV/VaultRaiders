@@ -149,7 +149,7 @@ end)
 effect("shell", { "buff.shellEdge", "buff.shellGlass" }, { "glint" }, function(cast, o, big)
 	local life, size = o.life or 0.9, (o.size or 2.9) * big
 	show(cast, { "buff.shellEdge", "buff.shellGlass" }, life, function(pieces, age, _, ground)
-		local tall = size * 1.3
+		local tall = size * 1.42 -- he floats while he casts
 		local close = 1 + 0.9 * (1 - easeOut(age / 0.24))
 		local wide = size * close * (age < 0.24 and 1 or 1 + 0.06 * math.max(0, 1 - (age - 0.24) / 0.12))
 		local frame = CFrame.new(ground - UP * 0.1) * CFrame.Angles(0, (1 - easeOut(age / 0.3)) * 2.4 + age * 0.25, 0)
@@ -689,7 +689,7 @@ local CASTS = {
 		RedcliffSword2 = { { "rune", radius = 7, life = 1.35, at = -0.3, spin = -1.6 }, { "fangs", radius = 4.4, count = 9, tall = 5, life = 0.9 }, { "burst", radius = 8, flash = 0.6 }, { "tears", radius = 6.4, count = 11, life = 1.05, at = 0.06 }, { "blaze", radius = 1.9, tall = 3.4, count = 6, at = 0.3 } },
 		StormCleaver2 = { { "bolts", at = -0.1, count = 3, radius = 1.2, width = 1.2, step = 0.07 }, { "burst", radius = 11, crack = 9, flash = 1 }, { "bolts", at = 0.1, count = 9, radius = 7.5, out = true, step = 0.045 }, { "hoops", size = 2.9, count = 5, life = 1.2, laps = 2.6 }, { "blaze", radius = 2.2, tall = 4.8, count = 8, life = 1 } },
 		VoidReaper2 = { -- a tear in the world swallows him
-			{ "void", at = -0.3, radius = 9, size = 2.6, life = 1, high = 5, far = 3 }, { "ghosts", count = 4, spread = 3.6, back = 1.4, life = 0.95 }, { "smoke", radius = 5, count = 11, size = 2, life = 1.1 }, { "burst", radius = 14, flash = 1 }, { "shell", size = 2.9, life = 0.9, at = 0.3 }, { "gale", size = 3.4, layers = 2, tall = 3, at = 0.2, life = 0.9 },
+			{ "void", at = -0.3, radius = 9, size = 2.6, life = 1, high = 5, far = 3 }, { "ghosts", count = 4, spread = 3.6, back = 1.4, life = 0.95 }, { "smoke", radius = 5.6, count = 11, size = 1.5, life = 1.1 }, { "burst", radius = 14, flash = 1 }, { "shell", size = 2.9, life = 0.9, at = 0.3 }, { "gale", size = 3.4, layers = 2, tall = 3, at = 0.2, life = 0.9 },
 		},
 		SolarBrand2 = { -- the dawn, for everybody
 			{ "rune", radius = 13, life = 1.7, at = -0.34 }, { "burst", radius = 12, flash = 1.1 }, { "party" }, { "sun", at = -0.2, size = 1.5, life = 1.4, high = 8 }, { "nimbus", size = 5.6, high = 1.6, life = 1.4, twin = true }, { "rise", radius = 6.6, count = 12, tall = 11, thick = 0.5, life = 1.2 }, { "cures", radius = 4.4, count = 10, life = 1.4 }, { "blaze", radius = 2.2, tall = 4.4, count = 8, at = 0.2 },
@@ -710,13 +710,13 @@ local CASTS = {
 		StormCleaver2 = { -- he stands in the eye of the storm
 			{ "gale", at = -0.2, size = 2.6, layers = 5, tall = 11, flare = 0.34, life = 1.45 }, { "burst", radius = 11, crack = 7, flash = 1 }, { "bolts", at = 0.04, count = 5, radius = 6.5, width = 0.9, step = 0.09 }, { "hoops", size = 2.6, count = 3, life = 1.1, laps = 2.4 }, { "ghosts", count = 2, spread = 3.4, life = 0.6, at = 0.1 },
 		},
-		VoidReaper2 = { { "smoke", at = -0.16, radius = 4.6, count = 13, size = 2.2, life = 1.35, turn = 2.6 }, { "ghosts", count = 4, spread = 3.2, back = 1.6, life = 1, at = 0.06 }, { "burst", radius = 13, flash = 0.8 }, { "birds", radius = 4.6, count = 5, size = 0.5, life = 1.15, at = 0.1 }, { "gale", size = 3.2, layers = 2, tall = 3, life = 1, at = 0.2 }, { "blaze", radius = 2, tall = 4.6, count = 8, at = 0.3 } },
+		VoidReaper2 = { { "smoke", at = -0.16, radius = 5.8, count = 13, size = 1.45, life = 1.35, turn = 2.6, tall = 1.7 }, { "ghosts", count = 4, spread = 3.2, back = 1.6, life = 1, at = 0.06 }, { "burst", radius = 13, flash = 0.8 }, { "birds", radius = 4.6, count = 5, size = 0.5, life = 1.15, at = 0.1 }, { "gale", size = 3.2, layers = 2, tall = 3, life = 1, at = 0.2 }, { "blaze", radius = 2, tall = 4.6, count = 8, at = 0.3 } },
 		SolarBrand2 = { { "gather", at = -0.42, radius = 9, count = 12, life = 0.46 }, { "wings", size = 2.15, life = 1.6, at = -0.02 }, { "pillar", radius = 3, life = 1 }, { "burst", radius = 14, crack = 8, flash = 1.1 }, { "nimbus", size = 5, high = 3, life = 1.3, at = 0.06 }, { "shell", size = 2.9, life = 1, at = 0.4 }, { "wings", ankles = true, size = 0.5, life = 1.3, at = 0.1 }, { "gale", size = 3.4, layers = 2, tall = 3, life = 1.1, at = 0.1 } },
 		DragonFury2 = { -- the dragon winds around him and roars
 			{ "serpent", at = -0.4, radius = 3.7, tall = 8.4, life = 2 }, { "burst", radius = 11, crack = 8, flash = 0.8 }, { "burst", radius = 18, crack = 13, slabs = 8, rocks = 7, at = 0.4, flash = 1.5 }, { "blaze", radius = 2.6, tall = 6.4, count = 12, life = 1.3, at = 0.1 }, { "blaze", radius = 7, tall = 4.6, count = 11, life = 0.9, at = 0.42, turn = -2 }, { "hoops", size = 2.9, count = 4, life = 1.2, laps = 2.4, at = 0.3 }, { "quiver", count = 9, size = 1.2, step = 0.045, at = 0.5 },
 		},
 		CelestialEdge2 = { -- the hunter of the sky rises behind him
-			{ "rune", radius = 10, life = 1.9, at = -0.4 }, { "sign", at = -0.3, kind = "buff.hunter", size = 5.6, high = 4.4, far = 5, life = 1.95, glint = 12 }, { "burst", radius = 15, flash = 1.2 }, { "stars", radius = 4.6, count = 12, life = 1.5, tall = 9, size = 0.8 }, { "quiver", count = 9, size = 1.2, step = 0.05, at = 0.3 }, { "gale", size = 3.8, layers = 2, tall = 3, life = 1.3, at = 0.1 }, { "shell", size = 2.9, life = 1, at = 0.4 }, { "burst", radius = 19, crack = 9, at = 0.72, flash = 1.5 }, { "hoops", size = 2.8, count = 3, life = 1, at = 0.4 },
+			{ "rune", radius = 10, life = 1.9, at = -0.4 }, { "sign", at = -0.3, kind = "buff.hunter", size = 7, high = 8, far = 5, life = 1.95, glint = 9 }, { "burst", radius = 15, flash = 1.2 }, { "stars", radius = 4.6, count = 12, life = 1.5, tall = 9, size = 0.8 }, { "quiver", count = 9, size = 1.2, step = 0.05, at = 0.3 }, { "gale", size = 3.8, layers = 2, tall = 3, life = 1.3, at = 0.1 }, { "shell", size = 2.9, life = 0.9, at = 0.7 }, { "burst", radius = 19, crack = 9, at = 0.72, flash = 1.5 }, { "hoops", size = 2.8, count = 3, life = 1, at = 0.4 },
 		},
 	},
 	Tank = {

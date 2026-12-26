@@ -47,12 +47,12 @@ local function around(count, i)
 end
 
 -- Puff of a cartoon cloud with its outline; `areas` from its underside to its top.
-local function puff(shape, at, radius, ink, areas, seed)
+local function puff(shape, at, radius, ink, areas, seed, rows)
 	shape:at(CFrame.new(at), function(one)
-		globe(one, radius * 1.1 + 0.02, nil, { { math.huge, ink } }, true, 7)
+		globe(one, radius * 1.1 + 0.02, nil, { { math.huge, ink } }, true, rows or 7)
 		globe(one, radius, function(way)
 			return way.Y + math.noise(way.X * 2 + seed, way.Y * 2, way.Z * 2 + seed) * 0.8
-		end, areas, false, 8)
+		end, areas, false, rows or 8)
 	end)
 end
 
@@ -294,19 +294,29 @@ Art.draw("mageMeteor", function(shape, p)
 	end
 end)
 
--- Cloud of an explosion, radius about 1: burning, and then smoke.
-local function boom(shape, ink, areas)
+-- Cloud of an explosion, radius about 1: burning, and then smoke. Trails of the stones it
+-- throws break its outline.
+local function boom(shape, ink, areas, trail)
 	puff(shape, UP * 0.05, 0.56, ink, areas, 1)
-	for i = 1, 11 do
-		local way = around(11, i)
-		puff(shape, way * v3(0.62, 0.56, 0.62), 0.24 + 0.13 * (i * 0.618 % 1), ink, areas, i * 3)
+	for i = 1, 9 do
+		local way = around(9, i)
+		puff(shape, way * v3(0.6, 0.54, 0.6), 0.27 + 0.12 * (i * 0.618 % 1), ink, areas, i * 3)
+	end
+	for i = 1, 14 do
+		local way = around(14, i)
+		puff(shape, way * v3(0.86, 0.78, 0.86), 0.1 + 0.09 * (i * 0.618 % 1), ink, areas, i * 7, 5)
+	end
+	for i = 0, 8 do
+		local angle = i / 9 * TAU
+		local out, long = v3(sin(angle), 0, cos(angle)), 0.35 + 0.35 * (i * 0.618 % 1)
+		thorn(shape, { out * 0.6 + UP * 0.3, out * (0.9 + long * 0.4) + UP * (0.7 + long * 0.6), out * (1.1 + long) + UP * (0.35 + long) }, 0.12, trail, 6)
 	end
 end
 Art.draw("mageBoom", function(shape, p)
-	boom(shape, p.deep, { { -0.45, p.main }, { 0.2, p.light }, { math.huge, p.white } })
+	boom(shape, p.deep, { { -0.45, p.main }, { 0.2, p.light }, { math.huge, p.white } }, { p.deep, p.main, p.light, p.white })
 end, { solid = true })
 Art.draw("mageSmoke", function(shape, p)
-	boom(shape, p.dark, { { -0.75, p.light }, { -0.4, p.main }, { 0, p.deep }, { math.huge, p.deep:Lerp(p.dark, 0.62) } })
+	boom(shape, p.dark, { { -0.75, p.light }, { -0.4, p.main }, { 0, p.deep }, { math.huge, p.deep:Lerp(p.dark, 0.62) } }, { p.dark, p.deep, p.main, p.light })
 end, { solid = true })
 
 ---------------------------------------------------------------- pieces: storm
@@ -670,8 +680,8 @@ Skills.RustySword = {
 			for i = 0, 1 do -- rings of the broken sphere
 				task.delay(i * 0.07, Energy.ring, target, cast.palette, { radius = radius * (1.1 - i * 0.2) * cast.big, time = 0.5, normal = (UP + v3(i, 0, 0)).Unit })
 			end
-			Energy.cracks(ground, cast.palette, { radius = radius * 0.9 * cast.big, time = 1.4, slabs = Art.many(cast, 5), rocks = Art.many(cast, 3) })
-			Art.fangs(cast, ground, radius * 0.7, 6, 6 * cast.big, 0.9)
+			Energy.cracks(ground, cast.palette, { radius = radius * 0.9 * cast.big, time = 1.1, slabs = Art.many(cast, 4), rocks = Art.many(cast, 2) })
+			Art.fangs(cast, ground, radius * 0.7, 5, 6 * cast.big, 0.9)
 			Art.dread(cast, ground, radius, 8)
 		end)
 	end,
@@ -708,7 +718,8 @@ Skills.IronSword = {
 		end)
 		cast.hits(function()
 			for _, prey in ipairs(preys) do
-				Art.blow(cast, prey.at, 4.6, true)
+				hit(cast, prey.at, 6, 3)
+				Energy.ring(prey.at, cast.palette, { radius = 6 * cast.big, time = 0.36 })
 				Art.dread(cast, Art.floorOf(cast, prey.at), 4, 2)
 			end
 			Art.shake(cast, preys[1].at, 0.7)
@@ -810,7 +821,7 @@ Skills.KnightBlade = {
 				end
 			end)
 			cast.at(cast.contact + step + 0.02, function()
-				hit(cast, prey.at, 5, 3)
+				hit(cast, prey.at, 5.5, 2)
 				Energy.ring(Art.floorOf(cast, prey.at) + UP * 0.4, cast.palette, { radius = 5.5 * cast.big, time = 0.4 })
 			end)
 			cast.at(cast.contact + LIFE - 0.1, Energy.glint, at, cast.palette, { size = 3.4, time = 0.3 })
@@ -863,7 +874,7 @@ Skills.RedcliffSword = {
 					end
 				end
 			end)
-			Energy.cracks(ground, cast.palette, { radius = radius, time = 1.4, slabs = Art.many(cast, 5), rocks = 0 })
+			Energy.cracks(ground, cast.palette, { radius = radius, time = 1.1, slabs = Art.many(cast, 5), rocks = 0 })
 			Energy.ring(ground + UP * 0.6, cast.palette, { radius = radius * 1.1 * cast.big, time = 0.45 })
 			Art.dread(cast, ground, radius, 6)
 		end)
@@ -896,7 +907,7 @@ Skills.FrostFang = {
 		seal(cast, "mageFlake", CFrame.new(ground + UP * 0.12), radius, life, 0.7, 0.4)
 		show(cast, { "mageFlake", "mageGust", "mageGust" }, life, function(pieces)
 			return function(age)
-				local wide = radius / 10 * 0.86 * cast.big * pop(age, life, 0.3, 0.2)
+				local wide = radius / 10 * 1.05 * cast.big * pop(age, life, 0.3, 0.2)
 				local beat = 1 + 0.06 * clamp(1 - (age - cast.contact) % cast.skill.Interval / 0.1, 0, 1)
 				place(pieces[1], sky * CFrame.Angles(0, age * 1.3, 0), v3(wide * beat, 1, wide * beat))
 				for i = 2, 3 do -- wind, the inner one lower and faster
@@ -959,7 +970,7 @@ Skills.FlameEdge = {
 			Art.thunder(cast, cast.target, 2.2)
 			flare(cast, ground + UP * 5, 24 * cast.big, 0.3)
 			explode(cast, ground + UP * 4, 4.5, radius * 0.7 * cast.big, 8, 1.05)
-			for i, at in ipairs(spread(ground + UP * 1.6, radius * 0.56, math.max(2, Art.many(cast, 4)), 0.5)) do
+			for i, at in ipairs(spread(ground + UP * 1.6, radius * 0.56, math.max(1, Art.many(cast, 3)), 0.5)) do
 				task.delay(0.04 + i * 0.03, function()
 					if not cast.stopped then
 						explode(cast, at, 2, radius * (0.3 + i % 2 * 0.08) * cast.big, 2.5, 0.8)
@@ -969,11 +980,11 @@ Skills.FlameEdge = {
 			for i = 0, 1 do
 				task.delay(i * 0.08, Energy.ring, ground + UP * (0.6 + i), cast.palette, { radius = radius * (1.2 - i * 0.3) * cast.big, time = 0.5 })
 			end
-			Energy.cracks(ground, cast.palette, { radius = radius * 1.05, time = 1.9, slabs = Art.many(cast, 9), rocks = Art.many(cast, 6) })
+			Energy.cracks(ground, cast.palette, { radius = radius * 1.05, time = 1.2, slabs = Art.many(cast, 7), rocks = Art.many(cast, 4) })
 			Art.dread(cast, ground, radius, 8)
 		end)
 		cast.at(cast.contact + 0.2, function()
-			Art.blaze(cast, spread(ground, radius * 0.6, 4), { time = 1, height = 6, count = 5 })
+			Art.blaze(cast, spread(ground, radius * 0.6, 3), { time = 0.8, height = 6, count = 4 })
 		end)
 	end,
 }
@@ -1026,10 +1037,10 @@ Skills.StormCleaver = {
 			cast.at(cast.contact + (i - 1) * STEP, function()
 				local top = sky + (ground - sky) * v3(0.55, 0, 0.55)
 				Art.bolt(cast, top, ground, { width = 2 * cast.big, time = 0.36 })
-				hit(cast, prey.at, 6.5, 2)
+				hit(cast, prey.at, 6.5, 1)
 				Energy.ring(ground + UP * 0.4, cast.palette, { radius = 7 * cast.big, time = 0.45 })
 				if i > 1 then
-					Art.bolt(cast, preys[i - 1].at + UP, prey.at + UP, { width = 1 * cast.big, time = 0.4 })
+					Art.bolt(cast, preys[i - 1].at + UP, prey.at + UP, { width = 1 * cast.big, time = 0.26 })
 				end
 			end)
 			if i % 2 == 1 and cast.detail > 0 then -- the storm answers once more
@@ -1160,12 +1171,12 @@ Skills.SolarBrand = {
 				task.delay(i * 0.06, Energy.ring, heart, cast.palette, { radius = radius * (1.3 - i * 0.2) * cast.big, time = 0.65, normal = (UP - cast.look * 0.55 + cast.look:Cross(UP) * ({ 0.35, -0.6, 1.5 })[i + 1]).Unit })
 			end
 			Art.blow(cast, heart, 17, false)
-			Energy.cracks(ground, cast.palette, { radius = radius * 1.05, time = 2, slabs = Art.many(cast, 9), rocks = Art.many(cast, 5) })
+			Energy.cracks(ground, cast.palette, { radius = radius * 1.05, time = 1.25, slabs = Art.many(cast, 8), rocks = Art.many(cast, 4) })
 			Energy.ring(ground + UP * 0.5, cast.palette, { radius = radius * 1.2, time = 0.6 })
 			Art.dread(cast, ground, radius, 9)
 		end)
 		cast.at(contact + 0.3, function()
-			Art.blaze(cast, spread(ground, radius * 0.62, 4), { time = 0.9, height = 6, count = 4 })
+			Art.blaze(cast, spread(ground, radius * 0.62, 3), { time = 0.7, height = 6, count = 4 })
 		end)
 	end,
 }
@@ -1174,14 +1185,14 @@ Skills.SolarBrand = {
 -- bite by bite and climbs away into the sky.
 Skills.DragonFury = {
 	energy = { "impact", "ring", "cracks", "flames" },
-	pieces = { "rune", "dragon", "dragonJaw", "mageWhiskers", "mageSerpent", "mageTail" },
+	pieces = { "mageHoop", "dragon", "dragonJaw", "mageWhiskers", "mageSerpent", "mageTail" },
 	play = function(cast)
 		local range, wide = cast.skill.Range, cast.skill.Width / 2
 		local base = CFrame.lookAt(Art.floorOf(cast, cast.start), Art.floorOf(cast, cast.start) + cast.look)
 		local size = 1.7 * math.sqrt(cast.big)
 		local gap, rings = 1.95 * size, math.max(9, Art.many(cast, 17))
 		local begin = cast.contact - 0.2
-		local FAR, COIL = range + 2, 7.5 -- where it takes off, and the radius of its climb
+		local FAR, COIL = range + 2, 9.5 -- where it takes off, and the radius of its climb
 		-- The way: from the gate, which hangs in the sky beside him, down to the floor,
 		-- swaying along the line, then a coil that climbs out of sight.
 		local function way(s)
@@ -1190,8 +1201,8 @@ Skills.DragonFury = {
 			local sway = clamp((s - 6) / 12, 0, 1) * clamp((FAR - s) / 10, 0, 1) * (wide - 2)
 			local up = math.max(0, s - FAR) / (COIL * 1.12)
 			return base * v3(
-				8.5 * (1 - down) + sway * sin(s * 0.25) + COIL * (1 - cos(up)),
-				14.5 - 9.5 * down + sway * 0.24 * sin(s * 0.31) + up * COIL * 0.62,
+				8.5 * (1 - down) + sway * sin(s * 0.25) - COIL * (1 - cos(up)),
+				15.5 - 9.5 * down + sway * 0.3 * sin(s * 0.31) + up * COIL * 0.75,
 				-1 - math.min(s, FAR) * 0.95 - COIL * sin(up))
 		end
 		local spots, TURN = { [0] = way(0) }, 0 -- one place for every stud of its length
@@ -1221,8 +1232,8 @@ Skills.DragonFury = {
 		end
 		local gate = frameAt(0, 0)
 		cast.at(0.04, function()
-			for i = 0, 1 do
-				Art.rune(cast, gate * CFrame.new(0, 0, 0.4 - i * 1.4) * CFrame.Angles(rad(90), 0, 0), (5.4 - i * 2) * cast.big, cast.last + 0.35, i == 0 and 5 or -8)
+			for i = 0, 1 do -- open rings: his body shows through them
+				seal(cast, "mageHoop", gate * CFrame.new(0, 0, 0.4 - i * 1.6) * CFrame.Angles(rad(90), 0, 0), (7 - i * 1.4) * cast.big, cast.last + 0.4, i == 0 and 5 or -8)
 			end
 		end)
 		local kinds = { "dragon", "dragonJaw", "mageWhiskers" }
@@ -1231,12 +1242,12 @@ Skills.DragonFury = {
 		end
 		table.insert(kinds, "mageTail")
 		cast.at(begin, function()
-			local GONE = TURN + 34
-			show(cast, kinds, (GONE + rings * gap + 6) / speed, function(pieces)
+			local GONE = TURN + 48
+			show(cast, kinds, 1.98, function(pieces)
 				return function(age)
-					local head = age * speed
+					local head = age * speed + 45 * math.max(0, age + begin - cast.last) ^ 2 -- away it goes faster
 					local function seen(s) -- comes out of the gate, melts in the sky
-						return clamp(s / 2.5, 0, 1) * clamp((GONE + 8 - s) / 16, 0, 1) * (1 + 0.3 * clamp(s / TURN, 0, 1)) -- larger as it goes away
+						return clamp(s / 1.5, 0, 1) * clamp((GONE + 8 - s) / 16, 0, 1) * (1 + 0.3 * clamp(s / TURN, 0, 1)) -- larger as it goes away
 					end
 					local shown = math.max(seen(head) * size * 1.3, 0.01)
 					local bite = 0.5 - 0.5 * cos((age + begin - cast.contact) / cast.skill.Interval * TAU) -- shut on every tick
@@ -1250,7 +1261,7 @@ Skills.DragonFury = {
 						local much = seen(s)
 						local slim = 0.92 * (1 - 0.42 * (i / rings) ^ 2) * (i == 1 and 0.86 or 1)
 						local fat = math.max(size * slim * much, 0.01)
-						place(pieces[3 + i], frameAt(s, 0.3 * sin(s * 0.27)), v3(fat, fat, math.max(size * much, 0.01)), much <= 0 and 1 or 0)
+						place(pieces[3 + i], frameAt(s, 0.3 * sin(s * 0.27)), v3(fat, fat, size * 1.08), much <= 0 and 1 or 0)
 					end
 				end
 			end)
@@ -1265,10 +1276,10 @@ Skills.DragonFury = {
 			else
 				Art.shake(cast, at, 1.2, 90)
 			end
-			hit(cast, at, 7, 5)
+			hit(cast, at, 7, 3)
 			Energy.ring(path(clamp(s - 4, 8, TURN)), cast.palette, { radius = (wide + 1.5) * cast.big, time = 0.42, normal = cast.look })
-			Energy.cracks(ground, cast.palette, { radius = wide * 1.3, time = 1.5, slabs = 0, rocks = 0 })
-			Art.blaze(cast, { ground }, { time = 1.3, radius = 3, height = 7, count = 5 })
+			Energy.cracks(ground, cast.palette, { radius = wide * 1.3, time = 0.75, slabs = 0, rocks = 0 })
+			Art.blaze(cast, { ground }, { time = 0.8, radius = 3, height = 7, count = 3 })
 		end)
 		cast.at(cast.last + 0.05, function() -- the floor burns where it takes off
 			local ground = Art.floorOf(cast, path(TURN))

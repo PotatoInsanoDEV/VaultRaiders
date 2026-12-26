@@ -368,7 +368,7 @@ local function build(set)
 		set.edge, set.strip = several(set, count, "edge", skill.Width), several(set, count, "strip", skill.Width)
 		set.cap = several(set, 1, "cap", skill.Width)[1]
 		set.gap = clamp(skill.Width * 0.7, 4.5, 8)
-		set.chevrons = several(set, math.floor(skill.Range / set.gap), "chevron", math.max(skill.Width - 2.6, 1.6))
+		set.chevrons = several(set, math.floor(skill.Range / set.gap), "chevron", clamp(skill.Width * 0.5, 1.6, 5.5))
 	else
 		set.arrow = several(set, 1, "arrow")[1]
 		set.reach = circle(set, "reach", skill.Range)
@@ -425,10 +425,11 @@ local function drawCircle(set, spot, now, show, full, burst)
 	local grow = burst and 1 + 0.07 * burst or 1 + 0.12 * (1 - full) * (1 - full) * (full > 0.02 and 1 or 0)
 	local breath = 0.05 * sin(now * 5)
 	local gone = burst or 0
+	local thin = clamp(14 / set.radius, 0.45, 1) -- a wide circle must not dye the whole screen
 	lay({
 		{ set.rim, 1 - show * (0.4 + 0.6 * full) * (1 - gone), LIFT },
 		{ set.flare, 1 - show * full * (0.55 + breath) * (1 - gone), LIFT - 0.03 },
-		{ set.pool, 1 - show * full * (burst and 0.6 or 0.2 + breath * 0.5) * (1 - gone), LIFT - 0.07 },
+		{ set.pool, 1 - show * full * (burst and 0.6 or 0.2 + breath * 0.5) * thin * (1 - gone), LIFT - 0.07 },
 	}, center, set.radius, now * 0.5 % TAU, grow)
 	for i, notch in ipairs(set.notches) do -- they point at the middle and close in
 		local angle = i / 4 * TAU - now * 0.7
@@ -692,7 +693,7 @@ local function drawCross(dt)
 	twist = approach(twist, held and held.back and 45 or 0, dt, 18) -- an X: letting go does nothing
 
 	local view = workspace.CurrentCamera.ViewportSize
-	crossScale.Scale = clamp(view.Y / 720, 0.9, 1.5)
+	crossScale.Scale = clamp(view.Y / 760, 0.68, 1.5)
 	cross.Position = UDim2.fromOffset(Aim.screen.X + (refused and sin(now * 70) * 5 or 0), Aim.screen.Y)
 	cross.Rotation = twist
 	dot.ImageColor3 = tint

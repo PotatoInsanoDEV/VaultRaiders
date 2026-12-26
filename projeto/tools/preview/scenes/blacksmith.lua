@@ -46,7 +46,7 @@ local function fake(answer)
 		table.insert(sent, tostring(times or "refine"))
 		task.delay(0.06, function()
 			if mode == "Refused" then
-				fire("Notify", "Ouro insuficiente.", "warning")
+				fire("Notify", "Ouro insuficiente.", "warning", "Blacksmith")
 			else
 				answer(id, times)
 				fire("UpdateInventory", DATA)

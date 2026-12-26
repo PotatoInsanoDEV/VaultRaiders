@@ -177,7 +177,7 @@ local function veil(cast, at, reach)
 		local along = way.Magnitude > 0.1 and flat:Dot(way) / way:Dot(way) or 1
 		if along < 0.94 then
 			local aside = (flat - way * math.max(along, 0)).Magnitude - reach
-			fade = math.max(fade, 1 - clamp((aside - 1) / 3, 0, 1))
+			fade = math.max(fade, 1 - clamp((aside - 0.4) / 1.6, 0, 1))
 		end
 	end
 	return clamp(fade * 4 - 1.5, 0, 1) -- half faded pieces look dirty: a quick change
@@ -687,7 +687,8 @@ Skills.RedcliffSword = {
 		cast.at(cast.contact, function()
 			local ground = beside(cast, 0, 0.8)
 			Art.thunder(cast, ground, 1.5)
-			Energy.cracks(ground, cast.palette, { radius = skill.Radius * 1.1, time = 2, slabs = 0, rocks = Art.many(cast, 5) })
+			Energy.cracks(ground, cast.palette, { radius = skill.Radius * 1.1, time = 2, slabs = 0, rocks = 0 })
+			Energy.rocks(ground, cast.palette, { radius = 6, height = 5, count = Art.many(cast, 5), size = 0.8, time = 1.6, drop = 0 })
 			Art.blow(cast, beside(cast, 0, 2.4) + UP, 5)
 			Art.dread(cast, ground, 13, 6)
 			local look = math.atan2(-cast.look.X, -cast.look.Z)
@@ -826,8 +827,14 @@ Art.draw("tankFist", function(shape, p)
 	local skins = { { 0.3, p.main }, { 0.17, p.dark } }
 	hulk(shape, BOX, { { 0.25, 1.35, 1.1 }, { 0.7, 1.62, 1.35 }, { 2.4, 1.6, 1.3 }, { 2.9, 1.1, 1 }, { 3.5, 1.05, 0.95 } }, EMBER, skins)
 	hulk(shape, ngon(10), { { 3.2, 1.45, 1.4 }, { 3.6, 1.85, 1.75 }, { 4.2, 1.7, 1.6 }, { 6.2, 2.15, 2.05 }, { 6.5, 2.45, 2.35 }, { 7, 2.3, 2.2 } }, EMBER, skins, function(row)
-		return (row == 1 or row == 5) and p.main or row == 6 and p.light or nil
+		return (row == 1 or row == 5) and p.main or row == 6 and EMBER[4] or nil
 	end)
+	for i = 1, 7 do -- the fire inside comes out of the cuff
+		local angle = i / 7 * TAU
+		local out = v3(sin(angle), 0, cos(angle)) * (i % 2 == 0 and 1.5 or 0.8)
+		local tall = i % 2 == 0 and 2.6 or 4.2
+		Art.thorn(shape, { out + UP * 6.6, out * 1.3 + UP * (6.8 + tall * 0.4), out * 0.7 + UP * (6.8 + tall * 0.7), out * 1.1 + UP * (6.8 + tall) }, 0.75, { p.deep, p.main, p.light, p.white }, 6)
+	end
 	for i = 0, 3 do -- fingers folded over the front
 		local x = -1.2 + i * 0.8
 		for _, joint in ipairs({ { 0.1, 1.05, -1.35 }, { 1.2, 1.95, -1.45 } }) do
@@ -980,7 +987,7 @@ Art.draw("tankHammer", function(shape, p)
 	local gold = { rgb(255, 236, 110), rgb(255, 206, 50), rgb(232, 148, 30), rgb(140, 72, 40) }
 	shape:at(CFrame.Angles(rad(-90), 0, 0), function(half) -- handle
 		hulk(half, ngon(8), { { -1.2, 0.3 }, { -0.8, 0.75 }, { -0.1, 0.75 }, { 0.2, 0.42 }, { 5, 0.42 }, { 5.1, 0.62 }, { 5.7, 0.62 }, { 5.8, 0.42 }, { 11, 0.46 }, { 11.2, 0.85 }, { 13.4, 1.05 } }, { p.main, p.main, p.deep, p.deep }, { { 0.17, p.dark } }, function(row, _, normal)
-			return (row <= 3 or row == 6 or row >= 10) and tone(gold, normal) or nil
+			return row == 0 and p.rim or (row <= 3 or row == 6 or row >= 10) and tone(gold, normal) or nil
 		end)
 	end)
 	shape:at(CFrame.new(0, 0, -16), function(head)
@@ -1006,7 +1013,7 @@ Skills.StormCleaver = {
 		local skill, big = cast.skill, cast.big
 		local ground = Art.floorOf(cast, cast.target)
 		local grip = Art.floorOf(cast, cast.start)
-		local lead, stay = 0.28, 0.5
+		local lead, stay = 0.28, 0.62
 		cast.at(cast.contact - lead, function()
 			Art.rune(cast, CFrame.new(ground + UP * 26) * CFrame.Angles(math.pi, 0, 0), 9 * big, lead + 0.45, 6) -- the sky opens
 			show(cast, { "tankHammer" }, lead + stay + 0.25, function(pieces)
@@ -1183,10 +1190,7 @@ Skills.VoidReaper = {
 			local at = feet(cast)
 			Art.shake(cast, at, 0.5 + n * 0.08, 60)
 			Energy.ring(heart(0), cast.palette, { radius = 5 + n, time = 0.3 })
-			Energy.slabs(at, cast.palette, { radius = skill.Radius * (1 - n * 0.13), count = Art.many(cast, 6), time = 0.6, size = 1.1 })
-			if n == 1 then
-				Energy.cracks(at, cast.palette, { radius = skill.Radius, time = 2.2, slabs = 0, rocks = Art.many(cast, 5) })
-			end
+			Energy.slabs(at, cast.palette, { radius = 11 - n * 1.4, count = Art.many(cast, 6), time = 0.6, size = 0.9 })
 			if n % 2 == 1 then
 				Art.dread(cast, at, 13, 3)
 			end
@@ -1197,6 +1201,8 @@ Skills.VoidReaper = {
 			Art.blow(cast, heart(0), 10)
 			Energy.ring(heart(0), cast.palette, { radius = 14, time = 0.45 })
 			Energy.ring(at + UP * 0.6, cast.palette, { radius = skill.Radius * 1.1, time = 0.5 })
+			Energy.cracks(at, cast.palette, { radius = skill.Radius, time = 1.4, slabs = 0, rocks = 0 })
+			Energy.rocks(at, cast.palette, { radius = 5, height = 5, count = Art.many(cast, 6), size = 0.8, time = 1.4, drop = 0 })
 			Art.dread(cast, at, 14, 6)
 			-- three splinters stay around him while he is protected
 			orbit(cast, { "tankObelisk", "tankObelisk", "tankObelisk" }, math.max(skill.Duration - crush, 0.4), 2, function(i, age)
@@ -1300,7 +1306,8 @@ Skills.SolarBrand = {
 		cast.at(cast.contact, function()
 			local ground = feet(cast)
 			Art.thunder(cast, ground, 1.6)
-			Energy.cracks(ground, cast.palette, { radius = skill.Radius, time = 1.8, slabs = Art.many(cast, 8), rocks = 0 })
+			Energy.cracks(ground, cast.palette, { radius = skill.Radius, time = 1.8, slabs = 0, rocks = 0 })
+			Energy.slabs(ground, cast.palette, { radius = 8.4, count = Art.many(cast, 9), time = 1.3, size = 1 })
 			Energy.ring(ground + UP * 0.6, cast.palette, { radius = skill.Radius * 1.05, time = 0.5 })
 			task.delay(0.12, Energy.ring, ground + UP * 0.8, cast.palette, { radius = skill.Taunt, time = 0.6 })
 			Energy.wisps(cast.root or ground, cast.palette, { radius = 2.6, height = 9, count = Art.many(cast, 6), time = 1.8, drop = cast.root and cast.drop or 0 })
@@ -1308,7 +1315,7 @@ Skills.SolarBrand = {
 			show(cast, table.create(5, "tankCurtain"), 1.35, function(pieces) -- the dawn itself burns the rest
 				return function(age)
 					local far = skill.Radius / 10 * (0.3 + 0.7 * easeOut(age / 0.32))
-					local tall = 0.95 * big * overshoot(age / 0.3) * clamp((1.35 - age) / 0.5, 0.02, 1)
+					local tall = 1.5 * big * overshoot(age / 0.3) * clamp((1.35 - age) / 0.5, 0.02, 1)
 					for i, piece in ipairs(pieces) do
 						local frame = CFrame.new(ground) * CFrame.Angles(0, i / 5 * TAU + 0.6 + age * (i % 2 == 0 and 0.5 or 0.25), 0)
 						local middle = (frame * CFrame.new(0, 0, -10 * far)).Position
@@ -1334,7 +1341,7 @@ Skills.SolarBrand = {
 ---------------------------------------------------------------- Pisada do Dragão
 -- Leg of a giant dragon, 10 high: the sole at the origin, the toes towards -Z.
 Art.draw("tankLeg", function(shape, p)
-	local scale = { rgb(255, 96, 60), p.main, rgb(166, 10, 26), rgb(86, 2, 24) }
+	local scale = { rgb(255, 78, 48), p.main, rgb(166, 10, 26), rgb(86, 2, 24) }
 	local belly = { p.white, p.light, rgb(224, 112, 30), rgb(170, 62, 24) }
 	local bone = { p.dark, rgb(196, 120, 40), p.rim, p.white }
 	local ink = { { 0.17, p.dark } }
@@ -1355,8 +1362,13 @@ Art.draw("tankLeg", function(shape, p)
 		if side >= 5 and side <= 6 and row > 2 then -- broad plates down the front
 			return row % 2 == 0 and belly[2] or belly[3]
 		end
-		return tone(row % 2 == 1 and { scale[1], scale[1], p.main, scale[3] } or { p.main, p.main, scale[3], scale[4] }, normal)
+		return tone(row % 2 == 1 and { scale[1], p.main, rgb(204, 14, 26), scale[3] } or { p.main, rgb(204, 14, 26), scale[3], scale[4] }, normal)
 	end)
+	for i = 1, 12 do -- it comes out of a cloud of fire
+		local angle = i / 12 * TAU
+		local out, tall = v3(sin(angle), 0, cos(angle)), i % 2 == 0 and 5.4 or 3.6
+		Art.thorn(shape, { out * 2 + UP * 8.6, out * 3.1 + UP * 9.8, out * 2 + UP * (10 + tall * 0.6), out * 2.7 + UP * (10 + tall) }, 0.95, { p.dark, p.main, p.light, p.white }, 6)
+	end
 	for i, toe in ipairs({ { -1, -30 }, { 0, 0 }, { 1, 30 } }) do
 		shape:at(CFrame.new(toe[1] * 0.75, 0, -0.7) * CFrame.Angles(0, rad(-toe[2]), 0), function(half)
 			local long = i == 2 and 1.2 or 1
@@ -1461,8 +1473,8 @@ Skills.DragonFury = {
 				local come = easeOut(age / 0.3)
 				local leave = clamp((age - life + 0.3) / 0.3, 0, 1)
 				local roar = clamp((age - skill.Interval + 0.08) / 0.1, 0, 1)
-				local frame = origin * CFrame.new(-9 + sin(age * 60) * 0.15 * roar, 26 - 12 * come + 16 * leave ^ 2, -34 + 5 * roar) * CFrame.Angles(0, rad(196), 0) * CFrame.Angles(rad(-20 + 14 * roar), 0, 0)
-				return frame, 3.6 * big, 0.15 + 0.85 * roar
+				local frame = origin * CFrame.new(-12 + sin(age * 60) * 0.15 * roar, 24 - 13.5 * come + 20 * leave ^ 2, -36 + 7 * roar) * CFrame.Angles(0, rad(196), 0) * CFrame.Angles(rad(-20 + 14 * roar), 0, 0)
+				return frame, 4.6 * big, 0.15 + 0.85 * roar
 			end)
 		end)
 	end,
@@ -1666,7 +1678,7 @@ Skills.CelestialEdge = {
 						local angle = (near and 1 or -1) * (now * (near and 2.6 or 2)) + i / count * TAU
 						local height = (near and 3.4 or 1.8) + 0.8 * sin(angle * 2 + now)
 						local frame = CFrame.new(ground + UP * height) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -radius) * CFrame.Angles(rad(near and -14 or 12), 0, 0)
-						local size = (near and 1.35 or 1.9) * big * (1 + 0.25 * push) * math.max(open, 0.02) * (1 - leave ^ 2)
+						local size = (near and 1.8 or 2.6) * big * (1 + 0.25 * push) * math.max(open, 0.02) * (1 - leave ^ 2)
 						place(pieces[i], frame * CFrame.Angles(0, age * (near and 16 or -13), 0), math.max(size, 0.02), veil(cast, frame.Position, size))
 					end
 					for k = 1, 4 do -- light behind them
@@ -1676,7 +1688,7 @@ Skills.CelestialEdge = {
 						local i = near and k * 2 or inner + k * 2 - 4
 						local radius = (((near and 10.5 or 15.5) + (near and 2.5 or 4) * push) * open + 9 * leave ^ 2) / 10
 						local angle = (near and 1 or -1) * (now * (near and 2.6 or 2)) + i / count * TAU
-						local thin = 0.42 * math.max(1 - leave, 0.02)
+						local thin = 0.3 * math.max(1 - leave, 0.02)
 						place(piece, CFrame.new(ground + UP * (near and 3.4 or 1.8)) * CFrame.Angles(0, angle, 0), v3(near and radius or -radius, thin, radius):Abs(), leave)
 					end
 				end

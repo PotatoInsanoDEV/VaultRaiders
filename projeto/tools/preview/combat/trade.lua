@@ -2,10 +2,12 @@
 local Services = game:GetService("ServerScriptService").Server.Services
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemData = require(ReplicatedStorage.Modules.ItemData)
+local WeaponPower = require(ReplicatedStorage.Modules.WeaponPower)
 local WeaponSkills = require(ReplicatedStorage.Modules.WeaponSkills)
 local PlayerDataService = require(Services.PlayerDataService)
 require(Services.ShopService)
 require(Services.SkillAltarService)
+require(Services.BlacksmithService)
 -- a Script returns nothing, which require() reports after having run it
 local _, problem = pcall(require, Services.TradeService)
 assert(string.find(tostring(problem), "did not return a value"), problem)
@@ -104,13 +106,16 @@ local function blocked(player, id)
 end
 
 -- what the window of a player says about an entry: list is "Mine" or "Theirs"
-local function skillShown(player, list, id)
+local function shown(player, list, id)
 	for _, entry in ipairs(state(player)[list].Items) do
 		if entry.Id == id then
-			return entry.Skill
+			return entry
 		end
 	end
-	return nil
+	return {}
+end
+local function skillShown(player, list, id)
+	return shown(player, list, id).Skill
 end
 
 -- everything two savings hold together: a trade may move it, never change it
@@ -125,8 +130,12 @@ local function worth(...)
 			for id, has in pairs(data[key]) do
 				total[id] = (total[id] or 0) + (has and 1 or 0)
 				if key == "OwnedWeapons" and has then
-					local skill = "skill " .. WeaponSkills.IdOn(data, id)
-					total[skill] = (total[skill] or 0) + 1
+					for _, second in ipairs({ false, true }) do
+						local skill = "skill " .. WeaponSkills.IdOn(data, id, second)
+						total[skill] = (total[skill] or 0) + 1
+					end
+					total.Levels = (total.Levels or 0) + WeaponPower.Level(data, id)
+					total.Refines = (total.Refines or 0) + WeaponPower.Refine(data, id)
 				end
 			end
 		end
@@ -651,6 +660,66 @@ test("sold and found again on the table, a weapon is not the same", function()
 	dataA.WeaponSkills.KnightBlade = "RustySword"
 	task.wait(1.5)
 	check(#state(b).Theirs.Items == 0 and told(a, "não é mais válida"), "nobody noticed")
+end)
+
+test("second skill, level and refine travel too, and both windows show them", function()
+	local a, dataA = trader("Ana", 0, { Level = 50, Gold = 9000, OwnedWeapons = { RustySword = true, KnightBlade = true, DragonFury = true },
+		WeaponLevels = { KnightBlade = 14, DragonFury = 5 }, WeaponRefine = { KnightBlade = 3 } })
+	local b, dataB = trader("Bia", 5, { Class = "Mage", Level = 50, OwnedWeapons = { RustySword = true, FlameEdge = true },
+		WeaponLevels = { FlameEdge = 7, KnightBlade = 40 }, WeaponRefine = { FlameEdge = 1, KnightBlade = 9 }, WeaponSkills = { KnightBlade2 = "SolarBrand2" } }) -- left over from a blade she had once
+	send(a, "RequestSwapSkill", "KnightBlade", "DragonFury", true)
+	local before = worth(dataA, dataB)
+	start(a, b)
+	act(a, "offer", "Weapons", "KnightBlade", 1)
+	act(b, "offer", "Weapons", "FlameEdge", 1)
+	for _, entry in ipairs({ shown(a, "Mine", "KnightBlade"), shown(b, "Theirs", "KnightBlade") }) do
+		check(entry.Skill == "KnightBlade" and entry.Skill2 == "DragonFury2" and entry.Level == 14 and entry.Refine == 3, "the window shows " .. tostring(entry.Skill2) .. " " .. tostring(entry.Level) .. " " .. tostring(entry.Refine))
+	end
+	for _, entry in ipairs(state(b).Inventory) do
+		local weapon = entry.Category == "Weapons"
+		check((entry.Skill2 ~= nil) == weapon and entry.Level == (weapon and WeaponPower.Level(dataB, entry.Id) or nil) and entry.Refine == (weapon and WeaponPower.Refine(dataB, entry.Id) or nil), "inventory: " .. entry.Id)
+	end
+	finish(a, b)
+	check(WeaponSkills.IdOn(dataB, "KnightBlade", true) == "DragonFury2" and WeaponPower.Level(dataB, "KnightBlade") == 14 and WeaponPower.Refine(dataB, "KnightBlade") == 3, "to Bia")
+	check(WeaponPower.Level(dataA, "FlameEdge") == 7 and WeaponPower.Refine(dataA, "FlameEdge") == 1, "to Ana")
+	check(dataA.WeaponSkills.KnightBlade2 == nil and dataA.WeaponLevels.KnightBlade == nil and dataA.WeaponRefine.KnightBlade == nil and dataB.WeaponLevels.FlameEdge == nil, "Ana's save remembers")
+	check(dataA.WeaponSkills.DragonFury2 == "KnightBlade2" and dataA.WeaponLevels.DragonFury == 5, "what stayed")
+	check(worth(dataA, dataB) == before, "something was lost or copied")
+	send(b, "RequestEquipItem", "Weapons", "KnightBlade")
+	check(b.Character:GetAttribute("WeaponSkill2") == "DragonFury2" and b.Character:GetAttribute("WeaponRefine") == 3, "equipped by the new owner")
+end)
+
+test("a weapon that lost its level, refine or second skill is not the one agreed on", function()
+	local a, dataA = trader("Ana", 0, { Level = 50, Gold = 90000, Materials = { IronShard = 99 }, OwnedWeapons = { RustySword = true, KnightBlade = true },
+		WeaponLevels = { KnightBlade = 14 }, WeaponRefine = { KnightBlade = 3 }, WeaponSkills = { KnightBlade2 = "DragonFury2" } })
+	local b = trader("Bia", 5)
+	start(a, b)
+	for key, change in pairs({ WeaponLevels = { "KnightBlade", 1 }, WeaponRefine = { "KnightBlade", 0 }, WeaponSkills = { "KnightBlade2", nil } }) do
+		act(a, "offer", "Weapons", "KnightBlade", 1)
+		check(offered(a, "KnightBlade") == 1, "not offered")
+		local old = dataA[key][change[1]]
+		dataA[key][change[1]] = change[2]
+		task.wait(1.5)
+		check(#state(b).Theirs.Items == 0, key .. " changed under the table")
+		dataA[key][change[1]] = old
+	end
+	-- the forge is closed meanwhile
+	act(a, "offer", "Weapons", "KnightBlade", 1)
+	local gold = dataA.Gold
+	send(a, "RequestLevelWeapon", "KnightBlade", 1)
+	task.wait(0.3)
+	send(a, "RequestRefineWeapon", "RustySword")
+	send(a, "RequestSwapSkill", "KnightBlade", "RustySword", true)
+	check(dataA.Gold == gold and offered(a, "KnightBlade") == 1, "worked on it during the trade")
+end)
+
+test("a sold weapon takes everything with it", function()
+	local a, dataA = trader("Ana", 0, { Level = 50, Gold = 9000, OwnedWeapons = { RustySword = true, KnightBlade = true },
+		WeaponLevels = { KnightBlade = 14 }, WeaponRefine = { KnightBlade = 3 }, WeaponSkills = { KnightBlade = "DragonFury", KnightBlade2 = "DragonFury2" } })
+	send(a, "RequestSellItem", "Weapons", "KnightBlade")
+	dataA.OwnedWeapons.KnightBlade = true -- found again
+	check(WeaponSkills.IdOn(dataA, "KnightBlade") == "KnightBlade" and WeaponSkills.IdOn(dataA, "KnightBlade", true) == "KnightBlade2", "skills")
+	check(WeaponPower.Level(dataA, "KnightBlade") == 1 and WeaponPower.Refine(dataA, "KnightBlade") == 0, "level and refine")
 end)
 
 return { failed = #failures > 0, summary = passed .. " checks passed, " .. #failures .. " failed" }

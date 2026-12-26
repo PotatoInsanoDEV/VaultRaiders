@@ -1,7 +1,9 @@
--- Every weapon skill cast once on the real server: against one boss and against eight
--- monsters that run at the hero. Shown: damage in all, and per second of cooldown.
+-- The first skill of every weapon cast once on the real server: against one boss and against
+-- eight monsters that run at the hero. Shown: damage in all, and per second of cooldown.
 --   base     on the starting weapon, as after moving the skill to it
 --   own      on the weapon it was born in
+-- Then what the second skill is worth: damage per second on one boss of a hero who strikes
+-- and casts for half a minute with that weapon, without and with it.
 local Services = game:GetService("ServerScriptService").Server.Services
 local Modules = game:GetService("ReplicatedStorage").Modules
 local ItemData = require(Modules.ItemData)
@@ -37,7 +39,7 @@ local function measure(class, id, weapon, crowd)
 		local at = crowd and center + v3(math.cos(turn), 0, math.sin(turn)) * (i % 2 == 0 and 5 or 8) or center
 		list[i] = bare(EnemySpawner.Spawn(crowd and "Raider" or "Boss_Warlord", CFrame.new(at), { HealthScale = 10000, DamageScale = 0, OnDied = function() end }))
 	end
-	send(player, "RequestAbility")
+	send(player, "RequestAbility", center)
 	task.wait(9)
 	local total = 0
 	for _, model in ipairs(list) do
@@ -49,7 +51,33 @@ local function measure(class, id, weapon, crowd)
 	return total, total / skill.Cooldown
 end
 
-for _, class in ipairs({ "Warrior", "Mage", "Archer", "Tank" }) do
+local SECONDS = 30
+local function fight(class, weapon, both)
+	local player = join(class)
+	local data = PlayerDataService.Get(player)
+	data.Class, data.Equipment.Weapon = class, weapon
+	data.OwnedWeapons[weapon] = true
+	player:LoadCharacter()
+	player.Character.PrimaryPart.CFrame = CFrame.new(0, 3, 0)
+	local at = v3(0, 0, -5)
+	local boss = bare(EnemySpawner.Spawn("Boss_Warlord", CFrame.new(at), { HealthScale = 10000, DamageScale = 0, OnDied = function() end }))
+	local body = boss:FindFirstChildOfClass("Humanoid")
+	local began = os.clock()
+	while os.clock() - began < SECONDS do
+		if both then
+			send(player, "RequestAbility", at, true)
+		end
+		send(player, "RequestAbility", at)
+		send(player, "RequestAttack", boss, at)
+		task.wait(0.05)
+	end
+	local total = body.MaxHealth - body.Health
+	boss:Destroy()
+	leave(player)
+	return total / SECONDS
+end
+
+for _, class in ipairs({ ONLY }) do
 	say(string.format("%-8s %-14s %-9s %-7s %4s   %-13s %-13s %-13s %s", class, "", "", "", "cd", "boss base", "crowd base", "boss own", "crowd own"))
 	for _, id in ipairs(IDS) do
 		local skill = WeaponSkills.Get(class, id)
@@ -61,6 +89,12 @@ for _, class in ipairs({ "Warrior", "Mage", "Archer", "Tank" }) do
 			end
 		end
 		say(line)
+	end
+	for _, id in ipairs(IDS) do
+		local skill = WeaponSkills.Get(class, id .. "2")
+		local without, with = fight(class, id, false), fight(class, id, true)
+		say(string.format("         %-14s %-9s %-7s %3ds  %4d/s -> %4d/s  %+4d%%  %s: %s", id, skill.Rarity, skill.Kind, skill.Cooldown,
+			without, with, math.floor((with / without - 1) * 100 + 0.5), skill.Name, table.concat(WeaponSkills.Facts(skill), ", ")))
 	end
 end
 return { summary = "done" }

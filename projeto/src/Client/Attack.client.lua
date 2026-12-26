@@ -10,13 +10,12 @@ local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local ClassData = require(Modules:WaitForChild("ClassData"))
-local WeaponSkills = require(Modules:WaitForChild("WeaponSkills"))
 local Aim = require(script.Parent:WaitForChild("Aim"))
 local Kit = require(script.Parent:WaitForChild("HudKit"))
 local Palettes = require(script.Parent:WaitForChild("Heroes"):WaitForChild("Palettes"))
 
 local v2 = Vector2.new
-local MARGIN = 3.5 -- the server allows 4 studs over the range, and the monster moves meanwhile
+local MARGIN = 3 -- the server allows 4 studs over the range, and the monster moves meanwhile
 local AGAIN = 0.07 -- a request that came a moment too early is lost: a second one follows
 local SLIP = 18 -- pixels a finger may move before it turns the camera instead
 
@@ -35,25 +34,15 @@ local function reachOf(info)
 	return info.AttackRange * Aim.stats.AttackReach + MARGIN
 end
 
--- Seconds between two blows, shorter while a buff of my own weapon hurries them.
+-- Seconds between two blows; the server writes them, buffs included.
 local function pace(class, character)
-	local seconds = ClassData[class].AttackCooldown
-	if (character:GetAttribute("BuffHaste") or 0) > workspace:GetServerTimeNow() then
-		local most = 0
-		for _, name in ipairs({ "WeaponSkill", "WeaponSkill2" }) do
-			local id = character:GetAttribute(name)
-			local skill = id and WeaponSkills.Get(class, id)
-			most = math.max(most, skill and skill.Buff and skill.Buff.Haste or 0)
-		end
-		seconds *= 1 - most
-	end
-	return seconds
+	return character:GetAttribute("AttackWait") or ClassData[class].AttackCooldown
 end
 
 local function inReach(model, reach)
 	for _, monster in ipairs(Aim.monsters) do
 		if monster.model == model then
-			return (monster.root.Position - player.Character.PrimaryPart.Position).Magnitude <= reach
+			return Aim.gap(player.Character.PrimaryPart.Position, monster) <= reach
 		end
 	end
 	return false
@@ -117,7 +106,7 @@ local function layout()
 	local others = {}
 	local bar = player.PlayerGui:FindFirstChild("VaultSkillBar")
 	for _, other in ipairs(bar and bar:GetChildren() or {}) do
-		if other:IsA("GuiButton") and other.Visible then
+		if other:IsA("TextButton") and other.Visible then
 			local at, own = other.Position, other:FindFirstChildOfClass("UIScale")
 			table.insert(others, {
 				x = at.X.Scale * screen.X + at.X.Offset, y = at.Y.Scale * screen.Y + at.Y.Offset,

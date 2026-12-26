@@ -224,7 +224,7 @@ for _, class in ipairs(CLASSES) do
 			check(#vfx == 1 and args[1] == "Skill" and args[7] == id and args[8] == class, name .. ": PlayVFX")
 			local ahead = args[3] - args[2].Position
 			check(near(ahead.Z, -(skill.Range or 0)) and near(ahead.X, 0) and near(ahead.Y, 0), name .. ": target")
-			check(player.Character:GetAttribute("Action") == "Skill" .. skill.Move, name .. ": motion")
+			check(player.Character:GetAttribute("Action") == "Skill" .. skill.Move and player.Character:GetAttribute("ActionSkill") == id, name .. ": motion")
 			check(said(player, skill.Name .. "!", pressed), name .. ": notice")
 
 			local hits = skill.Kind == "Volley" and 0 or skill.Ticks or 1
@@ -1138,7 +1138,8 @@ test("a monster hurts its victim once per swing, when the swing is seen", functi
 			last = body.Health
 		end
 	end
-	check(blows == model:GetAttribute("AttackSeq") and blows >= 4, blows .. " blows")
+	local swings = model:GetAttribute("AttackSeq") -- the last one may still be on its way
+	check((blows == swings or blows == swings - 1 and os.clock() - swung < 0.35) and blows >= 4, blows .. " blows in " .. swings .. " swings")
 end)
 
 test("a hero who appeared before his save loaded is set up when it does", function()

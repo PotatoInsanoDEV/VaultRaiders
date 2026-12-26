@@ -301,6 +301,10 @@ end
 local function whole(value)
 	return dots(value)
 end
+-- the purse has no room for more: 12345678 -> 12,3 mi
+local function purseText(value)
+	return value < 1e7 and dots(value) or (string.gsub(string.format("%.1f mi", math.floor(value / 1e5) / 10), "%.", ","))
+end
 local function percent(value)
 	return value .. "%"
 end
@@ -311,9 +315,17 @@ local function vanish(object, time)
 	end)
 end
 
+-- turns for ten minutes, or until it is destroyed
+local function spin(image, speed)
+	local turn = tween(image, 600, { Rotation = 600 * speed }, LINEAR)
+	image.Destroying:Connect(function()
+		turn:Cancel()
+	end)
+end
+
 local function rays(parent, size, color, transparency, at)
 	local image = Kit.picture(parent, "rays", { AnchorPoint = MIDDLE, Position = at or scaled(0.5, 0.5), Size = px(size, size), ImageColor3 = color, ImageTransparency = transparency })
-	tween(image, 600, { Rotation = 600 * 9 }, LINEAR)
+	spin(image, 9)
 	return image
 end
 
@@ -363,7 +375,7 @@ local function fact(parent, x, y, w, h, style, caption, format)
 	Kit.skin(card, "strip", 2, true, h < 50 and 0.6 or 0.8)
 	local tile, big = style == "tile", h >= 58
 	local text = tile and 21 or big and math.min(40, h * 0.5) or 23
-	local names = label(card, { TextColor3 = C.Muted, TextSize = tile and 12 or 14, TextWrapped = false, TextXAlignment = LEFT, ZIndex = 2, Text = caption })
+	local names = label(card, { TextColor3 = C.Muted, TextSize = 14, TextWrapped = false, TextXAlignment = LEFT, ZIndex = 2, Text = caption })
 	local now = label(card, { Display = true, TextSize = text, TextWrapped = false, TextXAlignment = RIGHT, ZIndex = 2 })
 	local next = label(card, { Display = true, TextSize = text, TextWrapped = false, TextXAlignment = LEFT, TextColor3 = GAIN, ZIndex = 2 })
 	local arrow = Kit.picture(card, "smith/arrow", { AnchorPoint = MIDDLE, ZIndex = 2 })
@@ -482,7 +494,7 @@ local function newCard(id, order)
 		if chip then
 			mark = Kit.picture(row, "glint", { Position = px(1, 1), Size = px(22, 22), ImageColor3 = COIN, ZIndex = 5 })
 		else
-			mark = label(row, { Position = UDim2.new(0, side + 14 + (low and 41 or 48), 1, -25), Size = px(84, 18), TextSize = low and 11 or 12, TextColor3 = C.Gold, TextXAlignment = LEFT, TextWrapped = false, ZIndex = 4, Text = "EQUIPADA" })
+			mark = label(row, { Position = UDim2.new(0, side + 14 + (low and 41 or 48), 1, -25), Size = px(84, 18), TextSize = 12, TextColor3 = C.Gold, TextXAlignment = LEFT, TextWrapped = false, ZIndex = 4, Text = low and "EM USO" or "EQUIPADA" })
 		end
 		mark.Name = "InHand"
 	end
@@ -531,7 +543,7 @@ local function newStage(window, x, y, w, h)
 	stage.heat = make("Frame", ground, { AnchorPoint = v2(0, 1), Position = scaled(0, 1), Size = scaled(1, 0.62), BackgroundColor3 = C.Ember, ZIndex = 2 })
 	make("UIGradient", stage.heat, { Rotation = 90, Transparency = NumberSequence.new(1, 0.28) })
 	stage.fire = Kit.picture(ground, "fire", { AnchorPoint = MIDDLE, Position = px(cx, cy), Size = px(ch * 0.98, ch * 0.98), Visible = false, ZIndex = 2 })
-	tween(stage.fire, 600, { Rotation = -600 * 14 }, LINEAR)
+	spin(stage.fire, -14)
 	stage.burst = Kit.picture(ground, "burst", { AnchorPoint = MIDDLE, Position = px(cx, cy), Size = px(ch * 0.7, ch * 0.7), Visible = false, ZIndex = 2 })
 
 	local foot = short and math.min(44, ch * 0.3) or 74
@@ -648,7 +660,7 @@ local function newFoot(window, x, y, w, h)
 	Kit.skin(level, "strip", 3, true, h < 50 and 0.6 or 0.8)
 	local text = math.min(27, h * 0.44)
 	local words = label(level, { Display = true, Position = px(18, 4), Size = px(w * 0.6, h * 0.5), TextSize = text, TextXAlignment = LEFT, TextWrapped = false, ZIndex = 2 })
-	local cap = label(level, { Position = px(w - 156, 4), Size = px(138, h * 0.5), TextSize = h < 50 and 13 or 14, TextColor3 = C.Muted, TextXAlignment = RIGHT, TextWrapped = false, ZIndex = 2 })
+	local cap = label(level, { Position = px(w - 156, 4), Size = px(138, h * 0.5), TextSize = 14, TextColor3 = C.Muted, TextXAlignment = RIGHT, TextWrapped = false, ZIndex = 2 })
 	local _, fill = Kit.bar(level, { Position = px(16, h * 0.58), Size = px(w - 32, h * 0.28), ZIndex = 2 }, C.Ember)
 	ui.levelFoot = { frame = level, cap = cap, fill = fill, set = counter(words, function(value)
 		return "NÍVEL " .. value
@@ -716,7 +728,7 @@ local function newWall(page, y, w, h, icon, onClick)
 	Kit.picture(emblem, icon, { ZIndex = 2 })
 	local left, room = side + 32, onClick and h * 0.6 or h
 	local title = label(wall, { Display = true, Position = px(left, room * 0.1), Size = px(w - left - 12, room * 0.42), TextSize = h < 140 and 21 or 26, TextColor3 = C.Gold, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = 2 })
-	local text = label(wall, { Position = px(left, room * 0.54), Size = px(w - left - 14, room * 0.42), TextSize = h < 140 and 13 or 15, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 2 })
+	local text = label(wall, { Position = px(left, room * 0.54), Size = px(w - left - 14, room * 0.42), TextSize = h < 140 and 14 or 15, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 2 })
 	if onClick then
 		button(wall, { AnchorPoint = v2(0.5, 1), Position = px(w / 2, h - 10), Size = px(w - 32, math.max(44, h * 0.32)), BackgroundColor3 = C.Green, TextSize = h < 140 and 23 or 28, Text = "IR PARA O REFINO", ZIndex = 2 }, onClick)
 	end
@@ -734,7 +746,7 @@ local function newLevelPage(window, x, y, w, h)
 	Kit.picture(level.icon, "smith/level")
 	local damage = fact(page, 0, rowHigh + gap, w, rowHigh, "row", rowHigh >= 58 and "Dano da arma" or "Dano", whole)
 	Kit.icon(damage.icon, "Item", "Weapons")
-	local skill = fact(page, 0, (rowHigh + gap) * 2, w, rowHigh, "row", rowHigh >= 58 and "Força da habilidade" or "Habilidade", percent)
+	local skill = fact(page, 0, (rowHigh + gap) * 2, w, rowHigh, "row", rowHigh >= 58 and "Força das habilidades" or "Habilidades", percent)
 
 	local top = h - bottom
 	local buttons = make("Frame", page, { Position = px(0, top), Size = px(w, bottom), BackgroundTransparency = 1 })
@@ -774,9 +786,9 @@ local function newMaterial(page, id, w)
 			row.Position, row.Size, row.Visible = px(0, y), px(w, h), true
 			icon.Position, icon.Size = px(12 + side / 2, h / 2), px(side, side)
 			local left = side + 20
-			name.TextSize, where.TextSize, count.TextSize = low and 13 or 15, low and 11 or 12, low and 19 or 25
+			name.TextSize, where.TextSize, count.TextSize = low and 13 or 15, low and 12 or 13, low and 19 or 25
 			name.Position, name.Size = px(left, line and 0 or h / 2 - (low and 17 or 19)), px(line and 124 or w - left - 88, line and h or 20)
-			where.Position, where.Size = px(line and left + 126 or left, line and 0 or h / 2 + (low and -1 or 1)), px(line and w - left - 126 - 62 or w - left - 88, line and h or 17)
+			where.Position, where.Size = px(line and left + 126 or left, line and 0 or h / 2 + (low and -1 or 1)), px(line and w - left - 126 - 56 or w - left - 88, line and h or 17)
 			where.Text = line and sources[id][1] or table.concat(sources[id], ", ")
 			count.Position, count.Size = px(w - 92, 0), px(78, h)
 			count.Text = have .. "/" .. need
@@ -790,7 +802,7 @@ local function newRefinePage(window, x, y, w, h)
 	local small = h < 400
 	local gap = small and 5 or 6
 	local cards, top = {}, nil
-	local captions = { "Dano", "Habilidade", "Limite de nível" }
+	local captions = { "Dano", "Habilidades", "Limite de nível" }
 	if small then
 		local wide = (w - gap * 2) / 3
 		for i, caption in ipairs(captions) do
@@ -897,7 +909,7 @@ local function drawRefinePage(level, refine, cap, animate)
 		page.promise.Position, page.promise.Size, page.promise.Visible = px(0, page.top + #list * (high + 4)), px(page.w, high), true
 		page.jewel.Position, page.jewel.Size = px(12 + side / 2, high / 2), px(side, side)
 		page.words.Position, page.words.Size = px(side + 22, 0), px(page.w - side - 36, high)
-		page.words.TextSize = high < 44 and 13 or 15
+		page.words.TextSize = high < 44 and 14 or 15
 		page.words.Text = milestone == goal and "Este refino desperta um brilho novo na arma!" or "No +" .. milestone .. " a arma desperta um brilho novo."
 	end
 	page.action.set(ui.locked and "FORJANDO..." or "REFINAR +" .. goal, gold, ui.locked and C.Disabled or lacking(refine) and C.Red or C.Green)
@@ -978,7 +990,7 @@ local function celebrate(refine)
 	local flareScale = make("UIScale", flare, { Scale = 0.2 })
 	if refine >= 7 then
 		local fire = Kit.picture(flare, "fire", { AnchorPoint = MIDDLE, Position = scaled(0.5, 0.5), Size = scaled(1.32, 1.32) })
-		tween(fire, 60, { Rotation = -60 * 24 }, LINEAR)
+		spin(fire, -24)
 	end
 	Kit.picture(flare, "burst", { ImageColor3 = light:Lerp(INK, 0.25), ZIndex = 2 })
 	tween(flareScale, 0.45, { Scale = 1 }, BACK)
@@ -1046,7 +1058,7 @@ end
 local function send(kind, times)
 	local job = { id = selected, kind = kind }
 	asked = job
-	local strong = kind == "Refine" or times ~= 1
+	local strong = kind == "Refine" or times > 1
 	job.reveal = os.clock() + hammer(kind == "Refine" and 3 or strong and 2 or 1, strong)
 	if kind == "Refine" then
 		Remotes.Get("RequestRefineWeapon"):FireServer(selected)
@@ -1096,7 +1108,7 @@ function request(kind, times)
 		waiting = 0
 		notice("Faltam " .. dots(price - data.Gold) .. " de ouro")
 	else
-		send(kind, times == 10 and count < 10 and "max" or times) -- as many as he can pay
+		send(kind, count) -- what the button said, even if more gold comes in meanwhile
 	end
 end
 
@@ -1176,7 +1188,7 @@ local function build(animate)
 	local purse = tall and 148 or wide - cross - (wideShape and 158 or 124)
 	Kit.icon(window, "Hud", "Coin", { Position = px(purse, wideShape and 19 or 14), Size = px(wideShape and 30 or 24, wideShape and 30 or 24) })
 	local gold = label(window, { Display = true, Position = px(purse + (wideShape and 37 or 30), wideShape and 14 or 7), Size = px(100, wideShape and 40 or 38), TextSize = wideShape and 27 or 23, TextColor3 = COIN, TextXAlignment = LEFT, TextWrapped = false })
-	ui.setGold = counter(gold, whole)
+	ui.setGold = counter(gold, purseText)
 	local tabX, tabY, tabWide, tabHigh, tabGap = 190, 11, 152, 46, 10
 	if tall then
 		tabX, tabY, tabWide, tabHigh, tabGap = 14, 52, (wide - 28 - 12) / 3, 44, 6
@@ -1298,9 +1310,9 @@ Remotes.Get("UpdateInventory").OnClientEvent:Connect(function(new)
 	end
 end)
 
--- a refusal of the server: Main shows its words, the buttons work again
-Remotes.Get("Notify").OnClientEvent:Connect(function(_, kind)
-	if root and asked and kind == "warning" then
+-- the server refused this order: Main shows its words, the buttons work again
+Remotes.Get("Notify").OnClientEvent:Connect(function(_, kind, from)
+	if root and asked and kind == "warning" and from == "Blacksmith" then
 		asked, waiting, ui.locked = nil, 0, false
 		refresh(false)
 	end

@@ -523,8 +523,9 @@ end
 -- the explosion is over, so it never hides what he is fighting.
 local LIFT = { Archer = 1.2, Tank = 2.4 } -- above the wings, above the shoulders of the colossus
 function Stage:behind(at)
-	local quiet = self.own and at.rise * (1 - at.burst) or 0
-	self.clear = (self.clear or 0) + clamp(quiet - (self.clear or 0), -at.dt * 2, at.dt * 0.8)
+	local moving = math.min(at.walk, 1) -- on the move he must see himself, even while the burst still burns
+	local quiet = self.own and at.rise * math.max(1 - at.burst, moving) or 0
+	self.clear = (self.clear or 0) + clamp(quiet - (self.clear or 0), -at.dt * 2, at.dt * (0.8 + 1.7 * moving))
 	local lift = self.clear + (LIFT[self.form.class] or 0)
 	at.ghost = 0.45 * self.clear
 	at.veil = 0.35 * self.clear * at.grand -- the same for the pieces of the class

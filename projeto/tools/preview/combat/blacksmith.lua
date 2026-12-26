@@ -115,11 +115,12 @@ end
 
 test("one level, in a save that never saw a blacksmith", function()
 	local player, data = client()
-	local before = count("UpdateInventory", player)
+	local before, words = count("UpdateInventory", player), count("Notify", player)
 	level(player, "KnightBlade", 1)
 	check(data.WeaponLevels.KnightBlade == 2 and data.Gold == 1000 - WeaponPower.LevelCost("KnightBlade", 1), "level or price")
 	check(data.WeaponLevels.RustySword == nil, "another weapon grew")
-	check(count("UpdateInventory", player) == before + 1 and told(player, "nível 2", "success"), "the window hears nothing")
+	check(count("UpdateInventory", player) == before + 1, "the window hears nothing")
+	check(count("Notify", player) == words, "words over the window")
 	level(player, "KnightBlade", 1)
 	check(data.Gold == 1000 - priceOf("KnightBlade", 1, 3), "the second level costs more")
 end)
@@ -132,6 +133,8 @@ test("ten and max: the exact sum, as far as gold and refine allow", function()
 	data.WeaponRefine = { KnightBlade = 5 }
 	level(player, "KnightBlade", 10)
 	check(data.WeaponLevels.KnightBlade == 20 and data.Gold == PLENTY - priceOf("KnightBlade", 1, 20), "exactly ten")
+	level(player, "KnightBlade", 4)
+	check(data.WeaponLevels.KnightBlade == 24 and data.Gold == PLENTY - priceOf("KnightBlade", 1, 24), "exactly four, whatever the purse holds")
 	level(player, "KnightBlade", "max")
 	check(data.WeaponLevels.KnightBlade == WeaponPower.Cap(5) and data.Gold == PLENTY - priceOf("KnightBlade", 1, WeaponPower.Cap(5)), "max stops at the cap")
 	-- short purses
@@ -178,7 +181,7 @@ test("refining: gold and materials, up to +10", function()
 			spent[id] = (spent[id] or 0) + amount
 		end
 		refine(player, "CelestialEdge")
-		check(data.WeaponRefine.CelestialEdge == goal and told(player, "+" .. goal, "success"), "+" .. goal)
+		check(data.WeaponRefine.CelestialEdge == goal, "+" .. goal)
 	end
 	check(data.Gold == PLENTY - gold, "gold")
 	for id, amount in pairs(spent) do
@@ -188,6 +191,8 @@ test("refining: gold and materials, up to +10", function()
 	local before = savings(data)
 	refine(player, "CelestialEdge")
 	check(savings(data) == before and told(player, "refino máximo"), "+11")
+	local answers = sent("Notify")
+	check(answers[#answers].args[3] == "Blacksmith", "the window cannot tell this refusal from the others")
 end)
 
 test("refining without enough", function()
@@ -256,7 +261,7 @@ end)
 test("nonsense from a hostile client", function()
 	local player, data = client({ Gold = PLENTY, Materials = rich(999) })
 	local before = savings(data)
-	local junk = { 0 / 0, math.huge, -math.huge, 0, -1, 1.5, 2, 9, 11, 1e300, "1", "10", "MAX", "", true, {}, player, Vector3.new() }
+	local junk = { 0 / 0, math.huge, -math.huge, 0, -1, 1.5, 9.99, 51, 1e300, "1", "10", "MAX", "", true, {}, player, Vector3.new() }
 	for _, value in ipairs(junk) do
 		level(player, "KnightBlade", value)
 		level(player, value, 1)

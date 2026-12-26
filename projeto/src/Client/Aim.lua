@@ -59,6 +59,7 @@ local Aim = {
 
 local FRONT = 0.5 -- cosine of the cone of Chain and Volley, as in SkillService
 local MOST_SHOTS = 2
+local NEARNESS = 0.35 -- as there: what a stud of distance costs a target, beside the aim
 local DUNGEON = 900 -- studs from the origin of a dungeon that belong to it
 local NEAR_FIGHT = 90
 local FLAT_LOOK = 0.02 -- a ray this level never meets the floor
@@ -111,10 +112,15 @@ function Aim.project(camera, point)
 	return v2(view.X / 2 + at.X * scale, view.Y / 2 - at.Y * scale), scale
 end
 
+-- Studs over the floor from a point to the body of a monster.
+function Aim.gap(point, monster)
+	return flat(monster.root.Position - point).Magnitude - monster.body
+end
+
 function Aim.inCircle(list, center, radius)
 	local found = {}
 	for _, monster in ipairs(list) do
-		if flat(monster.root.Position - center).Magnitude <= radius then
+		if Aim.gap(center, monster) <= radius then
 			table.insert(found, monster)
 		end
 	end
@@ -133,17 +139,21 @@ function Aim.inLane(list, from, direction, range, width)
 	return found
 end
 
-local function byDistance(list, from, range, direction)
+-- Those within reach, the best first: SkillService.Targets of the server. With a direction
+-- only the cone ahead, and there the one closest to the line of the aim.
+local function targets(list, from, range, direction)
 	local found = {}
 	for _, monster in ipairs(list) do
 		local offset = flat(monster.root.Position - from)
-		local far = offset.Magnitude
-		if far <= range and (not direction or far > 0.01 and offset:Dot(direction) / far > FRONT) then
-			table.insert(found, { monster = monster, far = far })
+		local far, body = offset.Magnitude, monster.body
+		local along = direction and offset:Dot(direction) or 0
+		if far <= range + body and (not direction or far <= body + 2 and along >= 0 or along > FRONT * far) then
+			local beside = direction and math.max(0, (offset - direction * along).Magnitude - body)
+			table.insert(found, { monster = monster, rank = beside and beside + far * NEARNESS or far })
 		end
 	end
 	table.sort(found, function(a, b)
-		return a.far < b.far
+		return a.rank < b.rank
 	end)
 	for i, entry in ipairs(found) do
 		found[i] = entry.monster
@@ -155,7 +165,7 @@ end
 function Aim.shots(list, from, direction, skill)
 	local struck = {}
 	if skill.Kind == "Volley" then
-		local front = byDistance(list, from, skill.Range, direction)
+		local front = targets(list, from, skill.Range, direction)
 		for _ = 1, MOST_SHOTS do
 			for _, monster in ipairs(front) do
 				if #struck < skill.Hits then
@@ -165,13 +175,13 @@ function Aim.shots(list, from, direction, skill)
 		end
 		return struck
 	end
-	local current = byDistance(list, from, skill.Range, direction)[1] or byDistance(list, from, skill.Range)[1]
+	local current = targets(list, from, skill.Range, direction)[1] or targets(list, from, skill.Range)[1]
 	local done = {}
 	while current and #struck < skill.Hits do
 		table.insert(struck, current)
 		done[current] = true
 		local following
-		for _, monster in ipairs(byDistance(list, current.root.Position, skill.Hop)) do
+		for _, monster in ipairs(targets(list, current.root.Position, skill.Hop)) do
 			if not done[monster] then
 				following = monster
 				break
@@ -193,7 +203,7 @@ end
 -- For a tap: the best center for a circle, or nil when nobody can be reached. `last` is
 -- the choice before, which stays unless another is clearly better.
 function Aim.bestPoint(list, from, range, radius, last)
-	local near = byDistance(list, from, range + radius * 0.92)
+	local near = targets(list, from, range + radius * 0.92)
 	local best, most = nil, 0
 	local function try(point)
 		point = Aim.clamp(from, point, range)
@@ -216,7 +226,7 @@ end
 
 -- The same for a lane or a cone: the best direction. count(direction) -> monsters struck.
 function Aim.bestDirection(list, from, range, last, count)
-	local near = byDistance(list, from, range)
+	local near = targets(list, from, range)
 	local best, most = nil, 0
 	local function try(offset)
 		offset = flat(offset)
@@ -243,7 +253,7 @@ end
 function Aim.choose(list, from, direction, reach, over, loose, last)
 	local best, least
 	for _, monster in ipairs(list) do
-		local far = (monster.root.Position - from).Magnitude
+		local far = math.max(Aim.gap(from, monster), 0)
 		if far <= reach then
 			if monster == over then
 				return monster
@@ -424,6 +434,20 @@ local function classSkill(name)
 end
 
 local large = {} -- [which] = { id, reach, skill }
+local casts = 0 -- weapon skills since the hero appeared: with a passive every third is larger
+
+-- As SkillService: the area grows, the range only when the skill finds its own monsters.
+local function enlarged(skill, reach)
+	local own = PassiveTree.Enlarge(skill, reach)
+	if skill.Kind ~= "Chain" and skill.Kind ~= "Volley" then
+		own.Range = skill.Range
+	end
+	if skill.Buff and skill.Buff.Party then
+		own.Buff = table.clone(skill.Buff)
+		own.Buff.Party *= reach
+	end
+	return own
+end
 
 -- The skill behind a button with its real measures, or nil.
 function Aim.skill(which)
@@ -434,11 +458,11 @@ function Aim.skill(which)
 	if which ~= "Ultimate" then
 		id = hero:GetAttribute(which == "Second" and "WeaponSkill2" or "WeaponSkill") or which == "First" and "RustySword"
 	end
-	local reach = hero:GetAttribute("SkillReach") or 1
+	local reach = which == "Ultimate" and 1 or PassiveTree.ReachOf(Aim.stats, casts + 1)
 	local kept = large[which]
 	if not kept or kept.id ~= id or kept.reach ~= reach or kept.class ~= class then
 		local skill = which == "Ultimate" and classSkill(class) or id and WeaponSkills.Get(class, id)
-		kept = { id = id, reach = reach, class = class, skill = skill and PassiveTree.Enlarge(skill, reach) or nil }
+		kept = { id = id, reach = reach, class = class, skill = skill and enlarged(skill, reach) or nil }
 		large[which] = kept
 	end
 	return kept.skill
@@ -782,7 +806,7 @@ UserInputService.InputChanged:Connect(tell)
 
 ---------------------------------------------------------------- the server's answers
 local KINDS = { ability = "First", ability2 = "Second", ultimate = "Ultimate" }
-Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind)
+Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind, seconds)
 	local left = type(text) == "string" and string.match(text, "em recarga %((%d+)s%)")
 	if left and asking then
 		Aim.cooldown(asking, tonumber(left))
@@ -790,11 +814,16 @@ Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind)
 	local which = KINDS[kind]
 	local skill = which and Aim.skill(which)
 	if skill then
-		Aim.cooldown(which, skill.Cooldown * (which == "Ultimate" and 1 or Aim.stats.Cooldown))
+		Aim.cooldown(which, tonumber(seconds) or skill.Cooldown * Aim.stats.Cooldown)
+		casts += which == "Ultimate" and 0 or 1
 		if skill.Buff and skill.Buff.Ready then
 			COOLING.First = 0
 		end
 	end
+end)
+
+player.CharacterAdded:Connect(function()
+	casts = 0
 end)
 
 Remotes.Get("UpdateInventory").OnClientEvent:Connect(function(data)

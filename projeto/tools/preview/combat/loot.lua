@@ -1,5 +1,5 @@
 -- Drops, shop, forge and events on the real services (combat.mjs loot).
--- combat.mjs loot sim: hours of play until the first weapon of each rarity instead.
+-- combat.mjs loot 0: hours of play until the first weapon of each rarity instead.
 local Services = game:GetService("ServerScriptService").Server.Services
 local Modules = game:GetService("ReplicatedStorage").Modules
 local EnemyData = require(Modules.EnemyData)
@@ -21,7 +21,7 @@ local function branch(name) -- the totals with every node of a branch, without V
 end
 
 ---------------------------------------------------------------- the simulation
-if RUNS ~= RUNS then
+if RUNS == 0 then
 	local PLAYS = 400
 	local HOUR = 3600
 	-- { until hour, last boss wave of a run }: from bots with the weapon a player has by then
@@ -161,14 +161,7 @@ function EnemyFactory.Create(archetype, data, cframe)
 	return model
 end
 
-local dice -- what math.random() answers while it is set
-local random = math.random
-math.random = function(low, high)
-	if low then
-		return random(low, high)
-	end
-	return dice or random()
-end
+math.random = loaded -- answers what dice() was given, see combat.mjs
 
 local team = {}
 local function hero(more)
@@ -241,7 +234,7 @@ local function test(name, body)
 	current = name
 	local before = #failures
 	body()
-	dice = nil
+	dice(nil)
 	check(not failed(), "a script raised an error")
 	for _, player in ipairs(team) do
 		if player.Parent then
@@ -374,7 +367,7 @@ end)
 test("a new weapon: notice, light, put on only when it is stronger", function()
 	local player, data = hero({ Level = 50 })
 	local from = os.clock()
-	dice = rollFor("Vault24", "SolarBrand")
+	dice(rollFor("Vault24", "SolarBrand"))
 	win(player)
 	check(data.OwnedWeapons.SolarBrand and data.Equipment.Weapon == "SolarBrand" and data.LootPity == 0, "got it")
 	check(heard(player, "Arma nova: Marca Solar! Equipada.", from) == 1, "notice")
@@ -383,16 +376,18 @@ test("a new weapon: notice, light, put on only when it is stronger", function()
 	check(player.Character:GetAttribute("Weapon") == "SolarBrand", "in the hand")
 	-- a grown weapon of less rarity may be the stronger one
 	data.WeaponLevels, data.WeaponRefine = { SolarBrand = 40 }, { SolarBrand = 8 }
+	task.wait(0.1)
 	from = os.clock()
-	dice = rollFor("Vault24", "CelestialEdge")
+	dice(rollFor("Vault24", "CelestialEdge"))
 	win(player)
 	check(WeaponPower.Damage(data, "SolarBrand") > WeaponPower.Damage(data, "CelestialEdge"), "the test itself")
 	check(data.OwnedWeapons.CelestialEdge and data.Equipment.Weapon == "SolarBrand", "threw away a grown weapon")
 	check(heard(player, "Guardada", from) == 1 and sent("WeaponDrop", from)[1].args[4] == "kept", "says nothing about it")
 	-- too young
 	local young, his = hero({ Level = 3 })
+	task.wait(0.1)
 	from = os.clock()
-	dice = rollFor("Vault24", "DragonFury")
+	dice(rollFor("Vault24", "DragonFury"))
 	win(young)
 	check(his.OwnedWeapons.DragonFury and his.Equipment.Weapon == "RustySword", "equipped at level 3")
 	check(heard(young, "precisa do nível 38", from) == 1 and sent("WeaponDrop", from)[1].args[4] == "level", "level")
@@ -405,7 +400,8 @@ test("a weapon he has turns into materials", function()
 		local source = item.Rarity == "Mythic" and "Vault24" or item.Rarity == "Common" and "Monsters" or "Vault8"
 		if LootData.Sources[source].Weapons[id] then
 			local before, from = table.clone(data.Materials), os.clock()
-			dice = rollFor(source, id)
+			local roll = rollFor(source, id)
+			dice(roll)
 			local owned = countOwned(data)
 			if source == "Monsters" then
 				fall(spawn("Shaman"), { [player] = 10 })
@@ -414,7 +410,7 @@ test("a weapon he has turns into materials", function()
 			end
 			local drop = EnemyData[source == "Monsters" and "Shaman" or "Boss_Warlord"].DropTable
 			for material, amount in pairs(LootData.Repeated[item.Rarity]) do
-				local extra = drop[material] and dice < drop[material] and 1 or 0
+				local extra = drop[material] and roll < drop[material] and 1 or 0
 				check((data.Materials[material] or 0) - (before[material] or 0) == amount + extra, id .. ": " .. material)
 			end
 			check(countOwned(data) == owned and heard(player, "repetida virou", from) == 1 and #sent("WeaponDrop", from) == 0, id .. ": notice")
@@ -425,7 +421,7 @@ end)
 
 test("certain after sixty victories without a new one, and saved", function()
 	local player, data = hero({ Level = 50 })
-	dice = 0.9999
+	dice(0.9999)
 	for i = 1, LootData.Pity do
 		win(player, "Vault4")
 		check(data.LootPity == i and countOwned(data) == 1, "victory " .. i)
@@ -451,7 +447,7 @@ test("the bosses of a wave guard one weapon; everybody who took part rolls for h
 	local one, dataOne = hero({ Level = 50 })
 	local two, dataTwo = hero({ Level = 50 })
 	local idler, dataIdler = hero({ Level = 50 })
-	dice = rollFor("Vault8", "FlameEdge")
+	dice(rollFor("Vault8", "FlameEdge"))
 	local hoard = EnemySpawner.Hoard(2, "Vault8")
 	local first, last = spawn("Boss_Warlord", { Hoard = hoard }), spawn("Boss_Warlord", { Hoard = hoard })
 	fall(first, { [one] = 990, [idler] = 10 })
@@ -496,14 +492,14 @@ test("the luck of the passives", function()
 	local _, plain = hero({ Level = 40 })
 	local lucky = require(Services.PassiveService).Stats(player)
 	check(near(lucky.DropLuck, 1.9) and lucky.SecondChance, "the test itself")
-	dice = LootData.Odds("Vault24")[1].Chance + 1e-6 -- just too high for the rarest without luck
+	dice(LootData.Odds("Vault24")[1].Chance + 1e-6) -- just too high for the rarest without luck
 	win(player)
 	check(data.OwnedWeapons.CelestialEdge, "drop")
-	dice = 0.099 -- below the 10% for each rank of double materials
+	dice(0.099) -- below the 10% for each rank of double materials
 	data.Materials = {}
 	fall(spawn("Grunt"), { [player] = 10 })
 	check(data.Materials.IronShard == 2, "double material")
-	dice = 0.4 -- above the 35% of the table, below the same with luck
+	dice(0.4) -- above the 35% of the table, below the same with luck
 	fall(spawn("Grunt"), { [player] = 10 })
 	check(data.Materials.IronShard == 3, "more materials")
 	local gold = data.Gold
@@ -513,10 +509,9 @@ test("the luck of the passives", function()
 	check(plain.Gold == 200, "without passives")
 	local from = os.clock()
 	data.Level, data.XP = 9, 0
-	dice = 0.9999
+	dice(0.9999)
 	fall(spawn("Boss_Warlord"), { [player] = 10 })
-	check(data.XP == math.floor(200 * lucky.XP + 0.001), "experience")
-	fall(spawn("Boss_Warlord"), { [player] = 10 })
+	check(data.XP == math.floor(200 * lucky.XP + 0.001) - 240, "experience")
 	check(data.Level == 10 and heard(player, "nível 10", from) == 1 and heard(player, "+2 pontos de passiva!", from) == 1, "level-up notice")
 end)
 
@@ -533,10 +528,12 @@ test("the dungeons hand over the right tables", function()
 		return 0
 	end
 	function session:spawn(archetype, _, options)
-		if options.Hoard then
+		if archetype ~= "Boss_Warlord" then
+			return
+		elseif options.Hoard then
 			seen[wave] = seen[wave] or { hoard = options.Hoard, count = 0 }
 			seen[wave].count += options.Hoard == seen[wave].hoard and 1 or 100
-		elseif archetype == "Boss_Warlord" then
+		else
 			check(false, "a boss without a weapon")
 		end
 	end
@@ -593,17 +590,17 @@ test("events: the clock, the bosses, the first victory", function()
 	check(boss:GetAttribute("EventBoss") == "Blood" and boss:GetAttribute("TestName") == blood.Boss, "the boss of the event")
 	check(boss:FindFirstChildOfClass("Humanoid").MaxHealth == math.floor(EnemyData.Boss_Warlord.Health * blood.Health), "its health")
 	check(near(grunt:FindFirstChildOfClass("Humanoid").WalkSpeed, EnemyData.Grunt.MoveSpeed * blood.Speed) and not grunt:GetAttribute("EventBoss"), "faster monsters")
-	dice = 0.3
+	dice(0.3)
 	data.Materials = {}
 	fall(grunt, { [player] = 10 })
 	check(data.Materials.IronShard == 2, "double materials")
 	-- a boss from before keeps its table; the event is not touched by it
-	dice = 0.9999
+	dice(0.9999)
 	fall(before, { [player] = 10 })
 	check(before:GetAttribute("EventBoss") == nil and data.EventBonusAt == nil, "an old boss became one of the event")
 	-- the first victory has the full chance, the next ones a share of it
 	data.OwnedWeapons.DragonFury = nil
-	dice = LootData.Odds("Blood")[1].Chance * 0.9
+	dice(LootData.Odds("Blood")[1].Chance * 0.9)
 	fall(boss, { [player] = 10 })
 	check(data.OwnedWeapons.DragonFury and data.EventBonusAt, "first victory")
 	data.OwnedWeapons.DragonFury = nil
@@ -621,14 +618,14 @@ test("events: the clock, the bosses, the first victory", function()
 	local other = spawn("Boss_Warlord", { Hoard = pair })
 	check(other:GetAttribute("EventBoss") == "Blood" and pair.Source == "Blood", "one wave, one table")
 	check(not spawn("Boss_Warlord"):GetAttribute("EventBoss"), "a boss after the end")
-	dice = LootData.Odds("Blood", nil, true)[1].Chance * 0.9
+	dice(LootData.Odds("Blood", nil, true)[1].Chance * 0.9)
 	fall(late, { [player] = 10 })
 	check(data.OwnedWeapons.DragonFury, "a boss of the event keeps its table")
 
 	task.wait(720)
 	check(workspace:GetAttribute("EventId") == "Gold", "the second event")
 	check(LootData.IsFirst(data.EventBonusAt, workspace:GetServerTimeNow()), "the bonus came back")
-	dice = 0.9999
+	dice(0.9999)
 	local gold = data.Gold
 	fall(spawn("Grunt"), { [player] = 10 })
 	local gain = data.Gold - gold
