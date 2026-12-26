@@ -1,6 +1,6 @@
 --!optimize 2
 -- Paintings of the events (Shared/LootData): an emblem and a torn sky for each.
---   EventArt.emblem(id)   name for HudKit.picture; square
+--   EventArt.emblem(id)   name for HudKit.picture; square; also "Vault" and "Catacombs"
 --   EventArt.sky(parent, id, props) -> ImageLabel   the wide plate behind their banners
 --   EventArt.warm(id)     paints both ahead
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,7 +42,7 @@ local EMBLEMS = {
 		pen.line(arc(47, 47, 32, 130, 268, 14), 4.5, pen.gold)
 		for _, drop in ipairs({ { 24, 74, 17 }, { 37, 82, 15 }, { 50, 81, 10 } }) do
 			local x, y, long = drop[1], drop[2], drop[3]
-			pen.shape({ v2(x - 4, y - 7), v2(x + 4, y - 7), v2(x + 3.4, y + long * 0.6), v2(x, y + long), v2(x - 3.4, y + long * 0.6) }, pen.glow, pen.deep)
+			pen.shape({ v2(x - 4, y - 7), v2(x + 4, y - 7), v2(x + 2.6, y + long * 0.5), v2(x, y + long * 1.25), v2(x - 2.6, y + long * 0.5) }, pen.glow, pen.deep)
 		end
 		for i = 0, 2 do
 			local x, y = 57 + i * 11, 20 + i * 5
@@ -82,6 +82,30 @@ for id, draw in pairs(EMBLEMS) do
 	local event = LootData.Events[id]
 	Kit.define("event/" .. id, { glow = event.Color, glowLight = event.Light, deep = event.Deep }, draw)
 end
+
+-- the two dungeons, for the panel of the weapons
+Kit.define("event/Vault", { glow = rgb(32, 176, 196), glowLight = rgb(176, 255, 244), deep = rgb(6, 58, 84) }, function(pen)
+	pen.shape(star(50, 52, 47, 34, 9), pen.deep, pen.ink)
+	pen.shape({ v2(17, 82), v2(9, 47), v2(22, 32), v2(37, 54), v2(39, 86) }, pen.glow, pen.deep)
+	pen.shape({ v2(83, 82), v2(91, 41), v2(78, 28), v2(63, 52), v2(61, 86) }, pen.glow, pen.deep)
+	pen.shape({ v2(33, 90), v2(28, 32), v2(50, 5), v2(72, 32), v2(67, 90) }, pen.gold, pen.glow)
+	pen.shape({ v2(50, 13), v2(60, 36), v2(50, 80), v2(40, 36) }, pen.hot, pen.gold)
+end)
+Kit.define("event/Catacombs", { glow = rgb(146, 92, 240), glowLight = rgb(222, 196, 255), deep = rgb(42, 20, 96) }, function(pen)
+	local gate = arc(50, 42, 38, 180, 360, 18)
+	table.insert(gate, v2(88, 94))
+	table.insert(gate, v2(12, 94))
+	pen.shape(gate, pen.steel, pen.night)
+	local door = arc(50, 45, 26, 180, 360, 16)
+	table.insert(door, v2(76, 94))
+	table.insert(door, v2(24, 94))
+	pen.shape(door, pen.glow, pen.deep)
+	pen.shape(star(50, 52, 30, 10, 4), pen.gold, pen.glow)
+	pen.shape(star(50, 52, 17, 6, 4), pen.hot)
+	for i = 0, 2 do
+		pen.shape({ v2(28 - i * 5, 80 + i * 7), v2(72 + i * 5, 80 + i * 7), v2(74 + i * 6, 86 + i * 7), v2(26 - i * 6, 86 + i * 7) }, pen.pale, pen.steel)
+	end
+end)
 
 function EventArt.emblem(id)
 	return "event/" .. id

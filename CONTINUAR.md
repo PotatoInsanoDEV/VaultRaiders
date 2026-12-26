@@ -1,6 +1,6 @@
 # Vault Raiders: onde paramos e como continuar
 
-Foto do projeto tirada em 26/12/2026, no fim da tarde.
+Foto do projeto tirada em 26/12/2026, à noite. O trabalho **passou para o PC do dannd** (`C:\VaultRaiders`); no PC antigo tudo foi parado.
 
 ## Para você (leia só isto)
 
@@ -20,7 +20,7 @@ Foto do projeto tirada em 26/12/2026, no fim da tarde.
 | `continuar/relatorios/` | O que cada agente entregou e o que falta ligar (em inglês) |
 | `continuar/roteiros/` | As instruções completas dadas aos agentes, para repetir uma parte se precisar |
 
-Atenção: os agentes do PC antigo continuam trabalhando depois desta foto. Escolha **um** PC para continuar. Se os dois mexerem no código, viram duas versões diferentes.
+O PC antigo não mexe mais no código. Continue só neste. Repositório: https://github.com/PotatoInsanoDEV/VaultRaiders
 
 ---
 
@@ -56,41 +56,46 @@ RPG de masmorra em anime para Roblox, PC e celular, **original**, do mesmo gêne
 Pergunta em aberto, sem resposta dele: subir de nível não aumenta vida nem dano (hoje só libera armas e dá ponto de passiva). Sugestão feita: uns 3% por nível.
 
 ### Situação nesta foto
+Nada da lista "fora do Studio" foi visto dentro do Roblox ainda.
+
 | Parte | Situação |
 |---|---|
-| Cidade, heróis, monstros, skins, masmorras, roleta, cápsulas, supremo e transformação antiga | Prontos e vistos no Studio |
-| Chefe das Catacumbas, recompensa e volta à cidade | Testado no Studio |
-| Placas cinza na entrada das Catacumbas (`CatacombBuilder.lua`) e cidade sem chão na volta (cortina em `ArenaArt.client.lua`) | Corrigido, falta ver no Studio |
-| Altar, ferreiro, passivas, preview VER, servidor das primeiras habilidades | Prontos, só testados fora do Studio |
-| Desenhos das 48 primeiras habilidades | Escritos nos 4 arquivos de `src/Client/SkillArt`; os agentes não tinham terminado de revisar |
-| Transformações por arma (`Awakenings/`, `AwakeningForms.lua`) | Prontas, 40 formas, falta ver no Studio |
-| Auras por arma (`WeaponAura.lua`) | Desenhadas (ver `prints/auras_armas.png`), revisão não terminada, falta ver no Studio |
-| Mira (`Aim.lua`, `AimMarks.client.lua`, `Attack.client.lua`) | Escrita, em andamento, **ainda não ligada** ao SkillBar e ao Main |
-| Segunda habilidade: regras no servidor | Em andamento |
-| Segunda habilidade: aura dos buffs (`BuffAura.client.lua`) | Começada |
-| Segunda habilidade: ícones, painel de buffs, desenhos dos ataques (`BuffIcons`, `BuffHud`, `SkillArt/Second`) | **Não existem ainda** |
-| Drops e eventos: tabelas e servidor (`LootData.lua`, `EventService.lua`) | Escritos, em andamento |
-| Aviso e painel do evento (`EventHud.client.lua`) | **Não existe ainda** |
+| Cidade, heróis, monstros, skins, masmorras, roleta, cápsulas, supremo, transformação antiga, chefe das Catacumbas | Prontos e vistos no Studio |
+| Placas cinza nas Catacumbas (`CatacombBuilder.lua`) e cidade sem chão na volta (`ArenaArt.client.lua`) | Corrigido, falta ver no Studio |
+| Altar, passivas, preview VER, auras, transformações por arma | Prontos, testados fora do Studio |
+| Ferreiro (nível e refino) | Pronto e revisado, servidor já ligado. **Falta** ligar no Main (2 linhas) e o brilho em +4, +7 e +10, prometido na janela: ninguém lê o atributo `WeaponRefine` no cliente |
+| Combate no servidor: mira, segunda habilidade, buffs (`BuffService`) | Pronto e testado |
+| Mira no cliente (`Aim`, `AimMarks.client`, `Attack.client`) | Pronta, **ainda não ligada** ao SkillBar e ao Main |
+| Desenhos das primeiras habilidades | Guerreiro e Arqueiro prontos. Mago e Guardião escritos; o agente foi parado na conferência final das imagens |
+| Desenhos das segundas habilidades de ataque (`SkillArt/Second.lua`) | Escritos; parado na conferência final. Conferir se SkillFx carrega este arquivo |
+| Buffs: aura, ícones e painel (`BuffAura.client`, `BuffArt`, `BuffLook`, `BuffPieces`, `BuffIcons`, `BuffHud.client`) | Escritos; parado ao conferir o painel (`BuffHud`) em 3 telas |
+| Drops e eventos (`LootData`, `EventService`, `EventHud.client`, `EventWorld.client`, `EventArt`) | Escritos; parado na conferência final |
+
+Os agentes parados não deixaram relatório: magias-Mage, magias-Tank, buffs, ataques2 e drops. As instruções que receberam estão em `continuar/roteiros/`, e os rascunhos e cenas de teste em `continuar/rascunhos/`. A revisão geral ("prova") desses roteiros **não foi feita**.
 
 ### O que falta, em ordem
-1. Terminar as partes "em andamento". As instruções completas estão em `continuar/roteiros/` (troque o caminho antigo do projeto pelo novo).
-2. Ligar as partes. Linhas exatas em `continuar/relatorios/` (passivas, ferreiro-janela). Principais:
-   - `Main.client.lua`: tirar o bloco de clique que chama `RequestAttack` (vira `Attack.client.lua`), tirar `ForgePrompt` da lista de janelas e criar `Kit.OpenForge`.
-   - `SkillBar.client.lua`: botão da segunda habilidade (tecla C, aviso "ability2"), segurar/soltar/arrastar com `Aim`.
-   - Segunda habilidade nas janelas: cartão da habilidade, loja, altar (escolher Q ou C), troca, VER.
+1. Revisar as 5 partes paradas acima (ler o código, gerar as imagens, corrigir).
+2. Ligar as partes. As linhas exatas estão em `continuar/relatorios/`:
+   - `mira.md` e `combate.md`: `Main.client.lua` (tirar o clique que chama `RequestAttack`, senão bate duas vezes), `SkillBar.client.lua` (segundo botão, tecla C, segurar e soltar com `Aim`), `HeroAnimator.client.lua`, `SkillCasts.client.lua`, `SkillFx.lua` (crescer com `SkillReach`), `Vfx.client.lua`.
+   - `ferreiro-prova.md`: `ForgePrompt` e `Kit.OpenForge` no Main; mostrar nível e refino na loja e na troca. **Não** rodar o `wire.py` citado no relatório antigo.
+   - `passivas.md`: `PassiveTree.Enlarge`. Escolher uma só forma de crescer o desenho, para não crescer duas vezes.
+   - Segunda habilidade nas janelas: cartão, loja, altar (escolher Q ou C), troca, VER.
    - Textos antigos do altar que dizem que a loja e a forja dão armas boas.
-   - O desenho da habilidade precisa crescer junto com a passiva de alcance.
-3. Rodar todos os testes (abaixo) e corrigir.
-4. Testar no Studio: habilidades Q e C de várias armas, mira, buffs, auras, transformações, altar, ferreiro, passivas, VER, evento, drops, chefe, morte e volta, **troca com 2 jogadores** (Servidor local) e **celular** (emulador).
-5. Tirar as teclas de teste, salvar o jogo, mandar prints e GIFs.
-6. Depois: sons e música (não há nenhum), mais itens por classe, publicar e testar o salvamento.
+   - `tools/preview/gui.mjs`: juntar as duas mudanças de `continuar/rascunhos/mira/gui2.mjs`.
+3. Rodar todos os testes e corrigir.
+4. Equilíbrio: o Arqueiro ficou forte demais nos testes (vence sem supremo; os outros três não), e os supremos somam o bônus inteiro da arma a cada golpe.
+5. Testar no Studio: Q e C de várias armas, mira, buffs, auras, transformações, altar, ferreiro, passivas, VER, evento, drops, chefe, morte e volta, **troca com 2 jogadores** (Servidor local), **celular** (emulador) e o desempenho.
+6. Tirar as teclas de teste, salvar o jogo, mandar prints e GIFs.
+7. Depois: sons e música (não há nenhum), mais itens por classe, publicar e testar o salvamento.
 
 ### Como trabalhar
 - Precisa de **Node.js** (testes e imagens fora do Studio) e **Python** (scripts pequenos). Só Windows: as imagens usam fontes de `C:/Windows/Fonts`.
 - Dentro de `projeto/`: `./tools/rojo.exe serve default.project.json`, e no Studio conectar pelo plugin Rojo. Se faltar o plugin, `tools/Rojo.rbxm` vai em `%LOCALAPPDATA%/Roblox/Plugins`. O Rojo não atualiza um teste já rodando: parar, editar, dar Play de novo.
 - Montar o arquivo do jogo: `./tools/rojo.exe build -o jogo.rbxl`
 - Testes: `node tools/preview/check.mjs`, `combat.mjs`, `trade.mjs`, `blacksmith.mjs`, `passives.mjs` (todos em `tools/preview/`). Imagens: `run.mjs` (3D) e `gui.mjs` (telas); ver `tools/preview/README.md`.
-- Resultado nesta foto: check ok em 163 arquivos; troca 158/0; ferreiro 166/0; passivas 281/0; combate com **2 falhas** ("the skill shown follows the equipped weapon, not the look"), na parte de drops que estava sendo editada.
+- Resultado nesta foto: check ok em 169 arquivos; combate, troca (183), ferreiro (169) e passivas (281) com 0 falhas; o jogo monta. O combate inteiro leva uns 3 minutos.
+- Os caminhos `C:/Users/gabri/...` nos relatórios e roteiros são do PC antigo: o projeto agora é a pasta `projeto/`, e os rascunhos úteis estão em `continuar/rascunhos/`.
+- Enviar ao GitHub: a pasta baixada por ZIP não tem histórico. Para enviar, clonar o repositório e trabalhar no clone; o dono faz o próprio login.
 - Teclas de teste: `python tools/tour.py on` liga, `python tools/tour.py` tira. Já estão fora desta cópia.
 - Limites do Studio: malhas com até 60 mil normais e 20 mil triângulos, poucas ao mesmo tempo; sempre passar por Quarry, MeshKit e PaintKit.
 - No Studio o jogador recebe todas as skins de propósito (`PlayerDataService`).

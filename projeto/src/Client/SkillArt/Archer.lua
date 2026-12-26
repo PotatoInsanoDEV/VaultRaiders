@@ -314,29 +314,29 @@ Art.draw("archerDrake", function(shape, p)
 	strand(shape, spine, function(t)
 		t = clamp(t, 0, 1)
 		return 0.1 + 0.72 * sin(math.pi * t ^ 1.7 * 0.94) ^ 0.9 + 0.22 * t ^ 3
-	end, 20, 8, { { p.dark, 1, 0.15 }, { p.deep, 1, 0 }, { p.main, 0.86, 0 }, { p.light, 0.5, 0 }, { p.white, 0.26, 0 } })
-	for i = 1, 8 do -- spines on its back
-		local t = 0.14 + i * 0.09
+	end, 15, 6, { { p.dark, 1, 0.15 }, { p.deep, 1, 0 }, { p.main, 0.86, 0 }, { p.light, 0.5, 0 }, { p.white, 0.26, 0 } })
+	for i = 1, 6 do -- spines on its back
+		local t = 0.14 + i * 0.12
 		local at = spine(t)
 		local tall = 0.5 + sin(t * math.pi) * 0.75
-		thorn(shape, { at + UP * 0.2, at + v3(0, tall * 0.8, 0.2), at + v3(0, tall * 1.2, 0.9) }, 0.24, { p.dark, p.rim, p.white }, 5)
+		thorn(shape, { at + UP * 0.2, at + v3(0, tall * 0.8, 0.2), at + v3(0, tall * 1.2, 0.9) }, 0.27, { p.dark, p.rim, p.white }, 4)
 	end
 	plume(shape, { spine(0.03), spine(0) + v3(0.8, 0.1, 0.6), spine(0) + v3(2.2, 0.1, 1.2) }, 0.7, { p.dark, p.main, p.light, p.white })
 	-- skull, open jaws with fire between them
 	strand(shape, bezier({ v3(0, 0.9, -2.2), v3(0, 1.3, -3.2), v3(0, 0.95, -4.2), v3(0, 0.95, -5.2) }), function(t)
 		t = clamp(t, 0, 1)
 		return 0.78 * sin(math.pi * (0.14 + 0.7 * t)) * (1 - 0.35 * t)
-	end, 10, 8, { { p.dark, 1, 0.13 }, { p.deep, 1, 0 }, { p.main, 0.9, 0 } })
+	end, 8, 7, { { p.dark, 1, 0.13 }, { p.main, 0.95, 0 } })
 	strand(shape, bezier({ v3(0, 0.4, -2.6), v3(0, 0, -3.6), v3(0, -0.35, -4.6) }), function(t)
 		return 0.34 * (1 - clamp(t, 0, 1)) ^ 0.6 + 0.06
-	end, 6, 7, { { p.dark, 1, 0.12 }, { p.main, 1, 0 }, { p.deep, 0.8, 0 } })
+	end, 6, 7, { { p.dark, 1, 0.12 }, { p.deep, 0.9, 0 } })
 	thorn(shape, { v3(0, 0.45, -3), v3(0, 0.35, -4.2), v3(0, 0.3, -5.6) }, 0.34, { p.main, p.light, p.white }, 6)
 	eyes(shape, v3(0.5, 1.35, -3.5), 0.42, p)
 	both(shape, function(half)
-		thorn(half, { v3(0.36, 1.5, -2.9), v3(0.8, 2.5, -2.3), v3(1.1, 2.5, -1), v3(0.9, 3.1, 0.2) }, 0.3, { p.dark, p.rim, p.white }, 8)
-		thorn(half, { v3(0.6, 0.9, -2.8), v3(1.3, 1.1, -2.2), v3(1.6, 0.9, -1.2) }, 0.26, { p.dark, p.main, p.light }, 6)
+		thorn(half, { v3(0.36, 1.5, -2.9), v3(0.8, 2.5, -2.3), v3(1.1, 2.5, -1), v3(0.9, 3.1, 0.2) }, 0.3, { p.dark, p.rim, p.white }, 6)
+		thorn(half, { v3(0.6, 0.9, -2.8), v3(1.3, 1.1, -2.2), v3(1.6, 0.9, -1.2) }, 0.26, { p.dark, p.main, p.light }, 4)
 		for i = 0, 2 do
-			thorn(half, { v3(0.28, 0.72, -4.95 + i * 0.5), v3(0.32, 0.5, -4.95 + i * 0.5), v3(0.26, 0.15, -4.8 + i * 0.5) }, 0.12, { p.dark, p.white }, 4)
+			thorn(half, { v3(0.28, 0.72, -4.95 + i * 0.5), v3(0.32, 0.5, -4.95 + i * 0.5), v3(0.26, 0.15, -4.8 + i * 0.5) }, 0.12, { p.dark, p.white }, 2)
 		end
 	end)
 end)
@@ -551,11 +551,11 @@ Art.draw("archerCloud", function(shape, p) -- ring of thunder clouds, dark below
 	end
 	for _, puff in ipairs(puffs) do
 		shape:at(CFrame.new(puff[1]), function(one)
-			Art.globe(one, puff[2] + 0.42, nil, { { math.huge, p.dark } }, true, 6)
-			Art.globe(one, puff[2] + 0.16, nil, { { math.huge, p.main } }, true, 6)
+			Art.globe(one, puff[2] + 0.42, nil, { { math.huge, p.dark } }, true, 5)
+			Art.globe(one, puff[2] + 0.18, nil, { { math.huge, p.main } }, true, 5)
 			Art.globe(one, puff[2], function(at)
 				return at.Y + 0.14 * sin(at.X * 4 + at.Z * 3)
-			end, { { -0.62, p.main }, { -0.2, p.dark }, { 0.5, p.deep }, { 0.8, p.main }, { math.huge, p.light } }, false, 8)
+			end, { { -0.62, p.main }, { -0.2, p.dark }, { 0.5, p.deep }, { 0.8, p.main }, { math.huge, p.light } }, false, 6)
 		end)
 	end
 end)

@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EnemyData = require(ReplicatedStorage.Modules.EnemyData)
+local PassiveTree = require(ReplicatedStorage.Modules.PassiveTree)
 local BuffService = require(script.Parent.BuffService)
 local EnemyAI = require(script.Parent.EnemyAI)
 
@@ -379,16 +380,13 @@ end
 kinds.Buff = kinds.Ward
 
 -- The skill with every size multiplied. The range stays: it is where the player aims. Only
--- skills that choose their monsters see farther.
+-- skills that choose their monsters see farther. Client/Aim shows the same.
 local function enlarged(skill, reach)
-	if reach == 1 then
-		return skill
+	local large = PassiveTree.Enlarge(skill, reach)
+	if skill.Kind ~= "Chain" and skill.Kind ~= "Volley" then
+		large.Range = skill.Range
 	end
-	skill = table.clone(skill)
-	for _, key in ipairs({ "Radius", "Width", "Hop", "Taunt", (skill.Kind == "Chain" or skill.Kind == "Volley") and "Range" or nil }) do
-		skill[key] = skill[key] and skill[key] * reach
-	end
-	return skill
+	return large
 end
 
 -- Deals the skill. aim: a point of the world, or nil for straight ahead. power = { Weapon =

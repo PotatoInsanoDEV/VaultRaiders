@@ -55,7 +55,7 @@ if mode == "wear" then
 			look(i * GAP)
 			hero:SetAttribute("BuffElement", elements[(i - 1) % #elements + 1])
 			for _, kind in ipairs(string.split(kinds, "+")) do
-				hero:SetAttribute("Buff" .. kind, workspace:GetServerTimeNow() + (LEFT and tonumber(LEFT) + 4 + (i - 1) * 0.3 or 60))
+				hero:SetAttribute("Buff" .. kind, workspace:GetServerTimeNow() + (LEFT and tonumber(LEFT) + 1 + #list * 1.5 + i * 1.5 - 0.05 or 60))
 			end
 			if SPEED then
 				hero.PrimaryPart.AssemblyLinearVelocity = v3(0, 0, -tonumber(SPEED))
@@ -63,22 +63,21 @@ if mode == "wear" then
 		end)
 	end
 	begin()
-	for _ = 1, 40 do -- everybody has to be near the camera once to put his look on
+	task.wait(9) -- until everybody is dressed
+	local EACH = 1.5 -- looks begin when the camera is near
+	for _ = 1, 2 do -- the first round bakes the meshes
 		for i in ipairs(list) do
-			task.wait(0.3)
 			look(i * GAP)
-		end
-		if game:GetService("Workspace"):GetServerTimeNow() > 0 and _ > 1 then
-			break
+			task.wait(EACH / 2)
 		end
 	end
 	for i in ipairs(list) do
-		shot(i * GAP, i * 0.3)
+		shot(i * GAP, i * EACH - 0.05)
 	end
 	task.spawn(function()
 		for i in ipairs(list) do
 			look(i * GAP)
-			task.wait(0.3)
+			task.wait(EACH)
 		end
 	end)
 	return { shots = shots }

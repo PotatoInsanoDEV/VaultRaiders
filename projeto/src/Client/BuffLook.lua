@@ -25,7 +25,7 @@ local UP = Vector3.yAxis
 local place = Art.place
 
 local FOREVER = 3600 -- seconds; stop() ends it long before
-local MOST = 72 -- pieces of all heroes together, so that the skills keep theirs
+local MOST = 84 -- pieces of all heroes together, so that the skills keep theirs
 local worn = 0
 
 local BuffLook = { Kinds = { "Immune", "Power", "Speed", "Haste", "Steal", "Regen", "Guard", "Hidden" } }
@@ -43,12 +43,12 @@ end
 local WEAR = {}
 
 WEAR.Speed = { { "buff.gale", "buff.wingR", "buff.wingL", "wake", "wake", "wake" }, 4, function(pieces, s)
-	local wide = (1.75 + 0.08 * sin(s.age * 7)) * s.level * s.tall
-	place(pieces[1], CFrame.new(s.ground + UP * 0.05) * CFrame.Angles(0, -s.age * 9, 0), v3(wide, 1.7 * s.level * s.tall, wide))
+	local wide = (2.15 + 0.1 * sin(s.age * 7)) * s.level * s.tall
+	place(pieces[1], CFrame.new(s.ground + UP * 0.05) * CFrame.Angles(0, -s.age * 9, 0), v3(wide, 2.3 * s.level * s.tall, wide))
 	for i, side in ipairs({ 1, -1 }) do
 		if pieces[i + 1] then
 			local beat = 0.5 + 0.28 * sin(s.age * 15)
-			place(pieces[i + 1], CFrame.new(s.ground) * s.me.Rotation * CFrame.new(side * 0.8 * s.tall, 0.75, 0.25) * CFrame.Angles(0, -beat * side, side * 0.1), 0.34 * s.level * s.tall)
+			place(pieces[i + 1], CFrame.new(s.ground) * s.me.Rotation * CFrame.new(side * 0.85 * s.tall, 0.8, 0.25) * CFrame.Angles(0, -beat * side, side * 0.1), 0.42 * s.level * s.tall)
 		end
 	end
 	for i = 4, #pieces do -- behind him, as long as he is fast
@@ -60,53 +60,53 @@ WEAR.Speed = { { "buff.gale", "buff.wingR", "buff.wingL", "wake", "wake", "wake"
 	end
 end }
 
-WEAR.Power = { { "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick" }, 4, function(pieces, s)
+WEAR.Power = { { "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick", "buff.lick" }, 5, function(pieces, s)
 	-- on the side of the floor away from the camera, like an aura behind him
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local from = math.atan2(s.ground.X - eye.X, s.ground.Z - eye.Z)
 	for i, piece in ipairs(pieces) do
 		local k = #pieces > 1 and (i - 1) / (#pieces - 1) * 2 - 1 or 0
 		local run = (s.age * 1.25 + i * 0.618) % 1 -- each tongue shoots up and sinks back
-		local high = (2.2 + 3.1 * sin(math.pi * run) ^ 0.8) * (1.12 - 0.42 * math.abs(k)) * s.level * s.tall
-		local wide = (1.15 + 0.5 * sin(math.pi * run)) * s.level * s.tall
-		place(piece, CFrame.new(around(s.ground, from + k * 1.75, 1.42 * s.tall, -0.1)) * CFrame.Angles(0, from + k * 1.75 + math.pi, 0) * CFrame.Angles(rad(7), 0, rad(9) * sin(s.age * 8 + i * 2)), v3(wide, math.max(high, 0.02), wide))
+		local high = (4 + 3.6 * sin(math.pi * run) ^ 0.8) * (1.16 - 0.42 * math.abs(k)) * s.level * s.tall
+		local wide = (2.1 + 0.9 * sin(math.pi * run)) * s.level * s.tall
+		place(piece, CFrame.new(around(s.ground, from + k * 1.7, 1.95 * s.tall, -0.1)) * CFrame.Angles(0, from + k * 1.7 + math.pi, 0) * CFrame.Angles(rad(5), 0, rad(9) * sin(s.age * 8 + i * 2)), v3(wide, math.max(high, 0.02), wide))
 	end
 end }
 
-WEAR.Haste = { { "buff.hoop", "buff.hoop" }, 1, function(pieces, s)
+WEAR.Haste = { { "buff.hoop", "buff.hoop" }, 2, function(pieces, s)
 	local beat = math.floor(s.age / 0.06)
 	for i, piece in ipairs(pieces) do
 		local tilt = i == 1 and 0.42 or -0.36
-		local wide = (1.62 + 0.1 * sin(beat * 2.7 + i)) * s.level * s.tall
-		place(piece, CFrame.new(s.ground + UP * (3.1 + 0.5 * sin(s.age * 2.4 + i * 2)) * s.tall) * CFrame.Angles(tilt, s.age * (i == 1 and 2 or -2.4), 0) * CFrame.Angles(0, beat * 1.7, 0), wide)
+		local wide = (2.05 + 0.12 * sin(beat * 2.7 + i)) * s.level * s.tall
+		place(piece, CFrame.new(s.ground + UP * (3.1 + 0.5 * sin(s.age * 2.4 + i * 2)) * s.tall) * CFrame.Angles(tilt, s.age * (i == 1 and 2 or -2.4), 0) * CFrame.Angles(0, beat * 1.7, 0), v3(wide, wide * 1.5, wide))
 	end
 end }
 
-WEAR.Steal = { { "buff.tear", "buff.tear", "buff.tear", "buff.tear", "buff.tear" }, 3, function(pieces, s)
+WEAR.Steal = { { "buff.tear", "buff.tear", "buff.tear", "buff.tear", "buff.tear" }, 4, function(pieces, s)
 	local heart = s.me.Position + UP * 0.7
 	local function path(i, run)
-		return around(heart, i * 2.4 + run * 3.4, 2.7 * s.tall * (1 - run) + 0.7, (i % 3 - 1) * 1.7 * (1 - run))
+		return around(heart, i * 2.4 + run * 3.4, 3 * s.tall * (1 - run * run) + 0.6, (i % 3 - 1) * 1.7 * (1 - run))
 	end
 	for i, piece in ipairs(pieces) do
 		local run = (s.age * 0.75 + i / #pieces) % 1
-		local size = 1.25 * sin(math.pi * run) ^ 0.7 * s.level + 0.01
+		local size = 2.4 * sin(math.pi * run) ^ 0.5 * s.level + 0.01
 		place(piece, CFrame.lookAt(path(i, run), path(i, run + 0.03)), size)
 	end
 end }
 
-WEAR.Regen = { { "buff.cure", "buff.cure", "buff.cure", "buff.cure" }, 3, function(pieces, s)
+WEAR.Regen = { { "buff.cure", "buff.cure", "buff.cure", "buff.cure" }, 4, function(pieces, s)
 	for i, piece in ipairs(pieces) do
 		local lap = s.age * 0.55 + i / #pieces
 		local run = lap % 1
-		local at = around(s.ground, i * 1.9 + math.floor(lap) * 2.4 + run * 0.7, 1.95 * s.tall, 0.4 + run * 6 * s.tall)
-		place(piece, facing(at, 0.2 * sin(s.age * 4 + i)), (0.3 + i % 2 * 0.09) * s.tall * math.max(sin(math.pi * run) ^ 0.6 * s.level, 0.02))
+		local at = around(s.ground, i * 1.9 + math.floor(lap) * 2.4 + run * 0.7, 2.3 * s.tall, 0.4 + run * 6 * s.tall)
+		place(piece, facing(at, 0.2 * sin(s.age * 4 + i)), (0.48 + i % 2 * 0.14) * s.tall * math.max(sin(math.pi * run) ^ 0.6 * s.level, 0.02))
 	end
 end }
 
 WEAR.Guard = { { "shield", "shield", "shield" }, 2, function(pieces, s)
 	for i, piece in ipairs(pieces) do
 		local angle = i / #pieces * TAU + s.age * 1.5
-		place(piece, CFrame.new(s.me.Position + UP * (0.1 + 0.22 * sin(s.age * 2.2 + i * 2))) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -2.75 * s.tall), 1.05 * s.level * s.tall)
+		place(piece, CFrame.new(s.me.Position + UP * (0.1 + 0.22 * sin(s.age * 2.2 + i * 2))) * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0, -2.6 * s.tall), 1.4 * s.level * s.tall)
 	end
 end }
 
@@ -115,7 +115,7 @@ WEAR.Immune = { { "buff.shellEdge", "buff.shellGlass" }, 2, function(pieces, s)
 	local frame = CFrame.new(s.ground - UP * 0.1) * CFrame.Angles(0, s.age * 0.35, 0)
 	local shine = math.max(0, sin(s.age * 2.2)) ^ 6 * 0.14 -- a wave of light now and then
 	local settled = clamp(s.age / 0.5, 0, 1)
-	place(pieces[1], frame, v3(size, size * 1.24, size), 1 - s.level * (1 - 0.18 * settled))
+	place(pieces[1], frame, v3(size, size * 1.24, size), 1 - s.level * (1 - 0.3 * settled))
 	place(pieces[2], frame, v3(size, size * 1.24, size) * 0.985, 1 - s.level * (0.16 + shine + 0.2 * (1 - settled)))
 end }
 
@@ -124,7 +124,7 @@ WEAR.Hidden = { { "buff.puff", "buff.puff", "buff.puff", "buff.puff" }, 3, funct
 		local lap = s.age * 0.6 + i / #pieces
 		local run = lap % 1
 		local at = around(s.ground, i * 1.7 + math.floor(lap) * 2.4 + run * 1.3, (1 + run * 1.1) * s.tall, 0.35 + run * 1.3)
-		place(piece, CFrame.new(at) * CFrame.Angles(run, i + s.age * 0.4, 0), math.max((0.75 + i % 2 * 0.22) * sin(math.pi * run) ^ 0.7 * s.level, 0.02), 0.12)
+		place(piece, CFrame.new(at) * CFrame.Angles(run, i + s.age * 0.4, 0), math.max((1 + i % 2 * 0.3) * sin(math.pi * run) ^ 0.7 * s.level, 0.02), 0.12)
 	end
 end }
 

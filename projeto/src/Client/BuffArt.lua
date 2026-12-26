@@ -365,7 +365,7 @@ effect("heart", { "buff.heart" }, { "ring", "impact" }, function(cast, o, big)
 		end)
 	end
 	cast.at(cast.contact + (o.at or 0) + life - 0.06, function()
-		Energy.impact(beyond(Art.stand(cast).Position, 1, high).Position, cast.palette, { size = size * 2.6, streaks = Art.many(cast, 6), glints = Art.many(cast, 3), ring = false })
+		Energy.impact(beyond(Art.stand(cast).Position, 1, high).Position, cast.palette, { size = size * 1.8, streaks = Art.many(cast, 5), glints = Art.many(cast, 3), ring = false })
 	end)
 end)
 
@@ -735,7 +735,7 @@ local CASTS = {
 			{ "heart", at = -0.2, size = 2, life = 0.95, high = 7 }, { "burst", radius = 9, crack = 8, at = 0, flash = 0.8 }, { "burst", radius = 19, crack = 15, slabs = 9, rocks = 8, at = 0.66, flash = 1.6 }, { "dragon", size = 1.8, high = 6.8, life = 1.2, at = 0.62 }, { "blaze", radius = 2.8, tall = 7.4, count = 13, life = 1.2, at = 0.6 }, { "fangs", radius = 7.4, count = 12, tall = 7, life = 1, at = 0.66 }, { "scales", at = 0.2, radius = 2.9, count = 15, size = 1.9, life = 1.1 },
 		},
 		CelestialEdge2 = { -- the titan stands up behind him
-			{ "rune", radius = 13, life = 2, at = -0.26 }, { "ghosts", count = 1, scale = 2.7, life = 1.9, at = -0.1 }, { "burst", radius = 15, crack = 10, flash = 1.2 }, { "stars", radius = 6, count = 13, life = 1.6, tall = 13, size = 1 }, { "nimbus", size = 7, high = 8.5, life = 1.5, at = 0.2, twin = true }, { "shell", size = 3.3, life = 1.1, at = 0.4 }, { "burst", radius = 20, crack = 14, slabs = 8, rocks = 6, at = 0.62, flash = 1.6 }, { "cures", radius = 3.8, count = 9, life = 1.2, at = 0.5 },
+			{ "rune", radius = 13, life = 2, at = -0.26 }, { "ghosts", count = 1, scale = 2.2, life = 1.9, at = -0.1 }, { "burst", radius = 15, crack = 10, flash = 1.2 }, { "stars", radius = 6, count = 13, life = 1.6, tall = 13, size = 1 }, { "nimbus", size = 5.4, high = 2, life = 1.5, at = 0.2, twin = true }, { "shell", size = 3.3, life = 1.1, at = 0.4 }, { "burst", radius = 20, crack = 14, slabs = 8, rocks = 6, at = 0.62, flash = 1.6 }, { "cures", radius = 3.8, count = 9, life = 1.2, at = 0.5 },
 		},
 	},
 }

@@ -313,20 +313,24 @@ Art.draw("tankRam", function(shape, p)
 	inkPlate(shape, Art.mirrored({ v2(0, -3), v2(1.1, -2.1), v2(2, -0.7), v2(2.3, 1), v2(2.2, 2.3), v2(1.1, 2.05), v2(0, 2.6) }), 0.17, p.dark, { thick = 0.5, bevel = 0.1, trim = 0.26, edge = p.white, border = p.main, face = IRON[4], map = bend })
 	inkPlate(shape, Art.mirrored({ v2(0, -2.2), v2(0.85, -1.4), v2(1.45, -0.4), v2(1.6, 1.5), v2(0, 1.8) }), 0.06, p.dark, { thick = 0.6, bevel = 0.1, edge = IRON[2], face = IRON[3], map = bend })
 	shape:at(CFrame.new(0, 0.2, -0.1) * CFrame.Angles(rad(-90), 0, 0), function(head) -- its +Y runs ahead, its +Z is up
-		hulk(head, ngon(8), { { 0, 1.05, 1.05, 0, 0.1 }, { 0.8, 1, 0.95, 0, 0.2 }, { 1.5, 0.72, 0.7, 0, 0 }, { 2.3, 0.5, 0.5, 0, -0.34 }, { 2.7, 0.34, 0.34, 0, -0.42 } }, { IRON[1], IRON[2], IRON[2], IRON[3] }, { { 0.13, p.dark } }, function(row, side)
+		hulk(head, ngon(8), { { 0, 1.05, 1.05, 0, 0.1 }, { 0.8, 1, 0.95, 0, 0.2 }, { 1.5, 0.72, 0.7, 0, 0 }, { 2.3, 0.5, 0.5, 0, -0.34 }, { 2.7, 0.34, 0.34, 0, -0.42 } }, { rgb(172, 188, 218), IRON[2], IRON[2], IRON[3] }, { { 0.13, p.dark } }, function(row, side)
 			return row == 4 and p.main or side > 2 and side < 6 and row < 4 and row > 0 and IRON[3] or nil
 		end)
 	end)
 	for _, side in ipairs({ 1, -1 }) do
 		shape:at(CFrame.identity, function(half)
-			Art.strand(half, function(t) -- curled horn
-				local angle, r = rad(165 - 430 * t), 1.3 - 0.8 * t
-				return v3(1.75 + cos(angle) * r, 0.75 + sin(angle) * r - 0.35 * t, -0.9 - 1.1 * t)
-			end, function(t)
-				t = clamp(t, 0, 1)
-				return 0.5 * (1 - t) ^ 0.6 * (1 + 0.1 * sin(t * 60)) + 0.03
-			end, 26, 7, { { p.dark, 1, 0.13 }, { p.deep, 1, 0 }, { p.main, 0.86, 0 }, { p.light, 0.6, 0 } })
-			Art.strand(half, Art.bezier({ v3(0.34, 0.5, -1.75), v3(0.6, 0.6, -1.5), v3(0.86, 0.7, -1.05) }), function(t)
+			-- curled horn; drawn lying down, because a strand turns over where it runs straight up
+			local flat = CFrame.Angles(rad(-90), 0, 0)
+			half:at(flat:Inverse(), function(horn)
+				Art.strand(horn, function(t)
+					local angle, r = rad(165 - 430 * t), 1.3 - 0.8 * t
+					return flat * v3(1.75 + cos(angle) * r, 0.75 + sin(angle) * r - 0.35 * t, -0.9 - 1.1 * t)
+				end, function(t)
+					t = clamp(t, 0, 1)
+					return 0.5 * (1 - t) ^ 0.6 * (1 + 0.1 * sin(t * 60)) + 0.03
+				end, 26, 7, { { p.dark, 1, 0.13 }, { p.deep, 1, 0 }, { p.main, 0.86, 0 }, { p.light, 0.6, 0 } })
+			end)
+			Art.strand(half, Art.bezier({ v3(0.52, 0.26, -2), v3(0.74, 0.36, -1.7), v3(0.94, 0.46, -1.2) }), function(t)
 				return 0.15 * sin(math.pi * clamp(t, 0, 1)) ^ 0.7
 			end, 6, 5, { { p.dark, 1, 0.08 }, { p.main, 1, 0.02 }, { p.white, 0.7, 0 } }) -- eye
 		end, v3(side, 1, 1))
@@ -391,7 +395,7 @@ local GOLD = { rgb(255, 250, 214), rgb(255, 214, 104), rgb(255, 156, 52), rgb(17
 -- Head of a lion with its mane, looking along -Z, about 6 across; the jaw is apart.
 Art.draw("tankLion", function(shape, p)
 	local ink = { { 0.13, p.dark } }
-	local fur = { GOLD[2], GOLD[2], p.main, GOLD[4] }
+	local fur = { GOLD[2], p.main, p.main, GOLD[4] }
 	-- mane: { hairs, radius of their roots, length, how far they are blown back, width, z of the roots }
 	for ring, row in ipairs({ { 17, 0.9, 2.9, 1.7, 0.56, -0.4 }, { 15, 1.05, 2.3, 0.5, 0.5, -0.4 }, { 11, 0.62, 2, 2.9, 0.66, 0.4 }, { 5, 0.15, 1.1, 3.4, 0.62, 0.6 } }) do
 		for i = 1, row[1] do
@@ -399,12 +403,12 @@ Art.draw("tankLion", function(shape, p)
 			local out = v3(sin(angle), cos(angle), 0)
 			local long = row[3] * (i % 2 == 0 and 1 or 0.78) * (out.Y < -0.3 and 1.12 or 1)
 			local side = v3(out.Y, -out.X, 0) * 0.35
-			Art.thorn(shape, { out * row[2] + v3(0, 0, row[6]), out * (row[2] + long * 0.35) + v3(0, 0, row[6] - 0.1), out * (row[2] + long * 0.6) + side + v3(0, 0, row[4] * 0.5), out * long + side * 1.6 + v3(0, 0, row[4]) }, row[5], ring % 2 == 1 and { p.dark, p.deep, rgb(206, 88, 30), p.main } or { p.dark, p.main, GOLD[2], GOLD[1] }, 6)
+			Art.thorn(shape, { out * row[2] + v3(0, 0, row[6]), out * (row[2] + long * 0.35) + v3(0, 0, row[6] - 0.1), out * (row[2] + long * 0.6) + side + v3(0, 0, row[4] * 0.5), out * long + side * 1.6 + v3(0, 0, row[4]) }, row[5], ring % 2 == 1 and { p.dark, p.deep, rgb(206, 88, 30), p.main } or { p.dark, GOLD[4], p.main, GOLD[2] }, 6)
 		end
 	end
 	shape:at(CFrame.Angles(rad(-90), 0, 0), function(head) -- its +Y runs ahead, its +Z is up
 		hulk(head, ngon(10), { { -0.6, 0.8, 0.8 }, { 0, 1.32, 1.25 }, { 0.8, 1.2, 1.12, 0, 0.05 }, { 1.2, 0.9, 0.8, 0, -0.02 } }, fur, ink)
-		hulk(head, BOX, { { 0.9, 0.66, 0.5, 0, -0.1 }, { 1.7, 0.6, 0.44, 0, -0.12 }, { 2.05, 0.42, 0.32, 0, -0.08 } }, { GOLD[1], GOLD[1], GOLD[2], GOLD[3] }, ink)
+		hulk(head, BOX, { { 0.9, 0.66, 0.5, 0, -0.1 }, { 1.7, 0.6, 0.44, 0, -0.12 }, { 2.05, 0.42, 0.32, 0, -0.08 } }, { GOLD[1], GOLD[2], GOLD[2], GOLD[3] }, ink)
 		hulk(head, ngon(6), { { 1.9, 0.3, 0.17, 0, 0.2 }, { 2.16, 0.24, 0.13, 0, 0.2 } }, { p.dark, p.dark, p.dark, p.dark }, {})
 	end)
 	for _, side in ipairs({ 1, -1 }) do
@@ -445,7 +449,7 @@ Art.draw("tankRoar", function(shape, p)
 					local angle = k / count * TAU
 					local ray = v3(cos(angle), sin(angle), 0)
 					local z = v3(0, 0, ({ 0, 0.02, 0.04, -0.02, -0.04 })[depth])
-					return shape:point(ray * (0.86 + (0.1 + tooth) * fat + layer[1]) + z), shape:point(ray * (0.86 - 0.12 * fat - layer[2] * (depth == 1 and 1 or -1)) + z)
+					return shape:point(ray * (0.88 + (0.06 + tooth * 0.8) * fat + layer[1] * 0.7) + z), shape:point(ray * (0.88 - 0.08 * fat - layer[2] * 0.6 * (depth == 1 and 1 or -1)) + z)
 				end
 				local a, b = rim(i)
 				local c, d = rim(i + 1)
@@ -487,7 +491,8 @@ Skills.SoldierSword = {
 				show(cast, { "tankRoar" }, 0.42, function(pieces)
 					return function(age)
 						local t = age / 0.42
-						place(pieces[1], frame * CFrame.new(0, -1.4 * t, -13 * easeOut(t)) * CFrame.Angles(0, 0, i * 0.5 + t), v3(1, 1, 3) * (2 + 6.5 * easeOut(t)) * cast.big, t ^ 3)
+						local wave, wide = frame * CFrame.new(0, -1.4 * t, -13 * easeOut(t)), (2 + 6.5 * easeOut(t)) * cast.big
+						place(pieces[1], wave * CFrame.Angles(0, 0, i * 0.5 + t), v3(wide, wide, wide * 3), math.max(t ^ 3, veil(cast, wave.Position, wide)))
 					end
 				end)
 				if i < 2 then
@@ -1307,10 +1312,10 @@ Skills.SolarBrand = {
 			local ground = feet(cast)
 			Art.thunder(cast, ground, 1.6)
 			Energy.cracks(ground, cast.palette, { radius = skill.Radius, time = 1.8, slabs = 0, rocks = 0 })
-			Energy.slabs(ground, cast.palette, { radius = 8.4, count = Art.many(cast, 9), time = 1.3, size = 1 })
+			Energy.slabs(ground, cast.palette, { radius = 8.4, count = Art.many(cast, 7), time = 1.2, size = 1 })
 			Energy.ring(ground + UP * 0.6, cast.palette, { radius = skill.Radius * 1.05, time = 0.5 })
 			task.delay(0.12, Energy.ring, ground + UP * 0.8, cast.palette, { radius = skill.Taunt, time = 0.6 })
-			Energy.wisps(cast.root or ground, cast.palette, { radius = 2.6, height = 9, count = Art.many(cast, 6), time = 1.8, drop = cast.root and cast.drop or 0 })
+			Energy.wisps(cast.root or ground, cast.palette, { radius = 2.6, height = 9, count = Art.many(cast, 4), time = 1.6, drop = cast.root and cast.drop or 0 })
 			Art.dread(cast, ground, 14, 7)
 			show(cast, table.create(5, "tankCurtain"), 1.35, function(pieces) -- the dawn itself burns the rest
 				return function(age)
@@ -1319,11 +1324,11 @@ Skills.SolarBrand = {
 					for i, piece in ipairs(pieces) do
 						local frame = CFrame.new(ground) * CFrame.Angles(0, i / 5 * TAU + 0.6 + age * (i % 2 == 0 and 0.5 or 0.25), 0)
 						local middle = (frame * CFrame.new(0, 0, -10 * far)).Position
-						place(piece, frame, v3(far, tall * (i % 2 == 0 and 1 or 0.8), far), math.max(0.36 + 0.64 * clamp((age - 0.85) / 0.5, 0, 1), veil(cast, middle, 8)))
+						place(piece, frame, v3(far, tall * (i % 2 == 0 and 1 or 0.8), far), math.max(0.36 + 0.64 * clamp((age - 0.85) / 0.5, 0, 1), veil(cast, middle, 11)))
 					end
 				end
 			end)
-			for i, at in ipairs(around(ground, 6, skill.Radius * 0.6, 0.05)) do
+			for i, at in ipairs(around(ground, Art.many(cast, 4), skill.Radius * 0.6, 0.1)) do
 				task.delay(0.04 + i * 0.03, function()
 					if not cast.stopped then
 						Art.blow(cast, at + UP * 2, 4.5)
@@ -1331,7 +1336,7 @@ Skills.SolarBrand = {
 				end)
 			end
 		end)
-		cast.at(cast.contact + 0.45, drink, cast, cast.start, 14, 10, 0.4)
+		cast.at(cast.contact + 0.45, drink, cast, cast.start, 14, 7, 0.4)
 		cast.at(life - 0.1, function()
 			Energy.ring(feet(cast) + UP, cast.palette, { radius = 10 * big, time = 0.4 })
 		end)
@@ -1452,17 +1457,17 @@ Skills.DragonFury = {
 			cast.at(moment, function()
 				local great = n == skill.Ticks
 				Art.thunder(cast, at, great and 2.4 or 1.6)
-				Energy.cracks(at, cast.palette, { radius = great and skill.Radius or 14, time = great and 2.2 or 1.4, slabs = 0, rocks = Art.many(cast, great and 6 or 3) })
-				Energy.slabs(at, cast.palette, { radius = 3.4 * size, count = Art.many(cast, great and 9 or 7), time = great and 1.7 or 1.1, size = great and 1.7 or 1.3 })
+				Energy.cracks(at, cast.palette, { radius = great and skill.Radius or 14, time = great and 1.8 or 1.1, slabs = 0, rocks = Art.many(cast, great and 4 or 2) })
+				Energy.slabs(at, cast.palette, { radius = 3.4 * size, count = Art.many(cast, great and 8 or 5), time = great and 1.6 or 0.8, size = great and 1.7 or 1.3 })
 				Energy.ring(feet(cast) + UP * 0.6, cast.palette, { radius = skill.Radius * 1.05, time = 0.5 }) -- the real reach
 				Energy.ring(at + UP * 1.4, cast.palette, { radius = 5 * size, time = 0.38 })
 				local tongues = {}
-				for i, point in ipairs(around(at, great and 7 or 4, 2.6 * size, n * 0.1)) do
+				for i, point in ipairs(around(at, great and 5 or 3, 2.6 * size, n * 0.1)) do
 					if (point - cast.start).Magnitude > 5.5 then
 						table.insert(tongues, point)
 					end
 				end
-				Art.blaze(cast, tongues, { radius = 1.4, height = great and 9 or 6, time = great and 1.5 or 0.9, count = 4 })
+				Art.blaze(cast, tongues, { radius = 1.4, height = great and 9 or 6, time = great and 1.4 or 0.7, count = 3 })
 				Art.dread(cast, at, 11, 4)
 			end)
 		end

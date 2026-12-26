@@ -912,7 +912,7 @@ Skills.FrostFang = {
 				place(pieces[1], sky * CFrame.Angles(0, age * 1.3, 0), v3(wide * beat, 1, wide * beat))
 				for i = 2, 3 do -- wind, the inner one lower and faster
 					local far = radius / 10 * (i == 2 and 1.02 or 0.6) * pop(age - 0.1, life - 0.1, 0.3, 0.3)
-					place(pieces[i], CFrame.new(ground + UP * (i == 2 and 0.6 or 2.2)) * CFrame.Angles(0, age * (i == 2 and 5 or 8.5), 0), v3(far, i == 2 and 0.95 or 1.1, far))
+					place(pieces[i], CFrame.new(ground + UP * (i == 2 and 0.6 or 2.2)) * CFrame.Angles(0, age * (i == 2 and 5 or 8.5), 0), v3(far, i == 2 and 1.45 or 1.7, far))
 				end
 			end
 		end)
@@ -1059,8 +1059,8 @@ Skills.VoidReaper = {
 	pieces = { "hole", "mageDisk", "mageLens", "mageTile", "mageHoop", "mageFlare", "mageNova", "wake" },
 	play = function(cast)
 		local radius, ground = cast.skill.Radius, Art.floorOf(cast, cast.target)
-		local size = 4.3 * cast.big
-		local heart = ground + UP * 10.5
+		local size = 5.4 * cast.big
+		local heart = ground + UP * 12.5
 		local open, life = cast.contact - 0.16, cast.last - cast.contact + 0.5
 		-- a seed thrown from the staff
 		fly(cast, "hole", open, 0.75, 0.6, curve(staff(cast), staff(cast):Lerp(heart, 0.5) + UP * 6, heart))
@@ -1078,7 +1078,7 @@ Skills.VoidReaper = {
 					local beat = 1 + 0.12 * clamp(1 - since / 0.12, 0, 1)
 					place(pieces[1], CFrame.new(heart), size * grown * beat)
 					place(pieces[2], facing(heart), size * grown * (1 + 0.03 * sin(age * 30)))
-					local disk = size * 0.36 * grown
+					local disk = size * 0.35 * grown
 					place(pieces[3], CFrame.new(heart) * lean * CFrame.Angles(0, -age * 7, 0), v3(disk, disk, disk))
 					local wide = radius / 10 * grown
 					place(pieces[4], CFrame.new(ground + UP * 0.14) * CFrame.Angles(0, -age * 3, 0), v3(wide, 1, wide), 0.25)
@@ -1233,7 +1233,7 @@ Skills.DragonFury = {
 		local gate = frameAt(0, 0)
 		cast.at(0.04, function()
 			for i = 0, 1 do -- open rings: his body shows through them
-				seal(cast, "mageHoop", gate * CFrame.new(0, 0, 0.4 - i * 1.6) * CFrame.Angles(rad(90), 0, 0), (7 - i * 1.4) * cast.big, cast.last + 0.4, i == 0 and 5 or -8)
+				seal(cast, "mageHoop", gate * CFrame.new(0, 0, 0.4 - i * 1.6) * CFrame.Angles(rad(90), 0, 0), (5.6 - i * 1.2) * cast.big, begin + rings * gap / speed + 0.2, i == 0 and 5 or -8)
 			end
 		end)
 		local kinds = { "dragon", "dragonJaw", "mageWhiskers" }

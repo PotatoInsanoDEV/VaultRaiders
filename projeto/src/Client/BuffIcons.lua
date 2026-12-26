@@ -208,7 +208,7 @@ DRAW.Warrior = {
 	end,
 	SoldierSword = function(pen)
 		shield(pen, 48, 52, 0.98)
-		sword(pen, 52, 50, 52, 1.22)
+		sword(pen, 50, 52, 52, 1)
 	end,
 	KnightBlade = function(pen) -- the sword raised before a crown of laurel
 		for _, flip in ipairs({ false, true }) do
@@ -217,8 +217,8 @@ DRAW.Warrior = {
 				pen.shape(put({ { -5, 0 }, { 4, -10 }, { 18, -14 }, { 14, 0 }, { 3, 7 } }, 50 + (flip and -1 or 1) * cos(a) * 30, 54 + sin(a) * 34, 1, (flip and 1 or -1) * (12 + i * 16), flip), i % 2 == 0 and pen.gold or pen.glow, pen.deep)
 			end
 		end
-		sword(pen, 50, 56, 180, 1.2, pen.hot, pen.gold)
-		sparks(pen, { { 50, 10, 13 } })
+		sword(pen, 50, 56, 180, 0.94, pen.hot, pen.gold)
+		sparks(pen, { { 50, 9, 12 } })
 	end,
 	RedcliffSword = function(pen) -- three cuts of claws
 		for i, c in ipairs({ { 28, 20, 1 }, { 52, 8, 1.14 }, { 76, 20, 0.96 } }) do
@@ -373,10 +373,9 @@ DRAW.Mage = {
 			pen.shape({ v2(x - 16, y - 14), v2(x + 16, y - 14), v2(x + 17, y + 6), v2(x, y + 22), v2(x - 17, y + 6) }, light, dark)
 			pen.line({ v2(x, y - 8), v2(x, y + 10) }, 4.5, pen.hot)
 		end
-		for row = 3, 0, -1 do
-			for i = 0, 2 + row % 2 do
-				scale(18 + i * 32 - row % 2 * 16, 82 - (3 - row) * 21, (i + row) % 2 == 0 and pen.gold or pen.glow, (i + row) % 2 == 0 and pen.glow or pen.deep)
-			end
+		for i, s in ipairs({ { 50, 77 }, { 34, 58 }, { 66, 58 }, { 18, 39 }, { 50, 39 }, { 82, 39 }, { 34, 20 }, { 66, 20 } }) do -- the upper ones lie over the lower
+			local bright = i == 1 or i == 5 or i == 7
+			scale(s[1], s[2], bright and pen.gold or pen.glow, bright and pen.glow or pen.deep)
 		end
 	end,
 	CelestialEdge = function(pen) -- the clock of the stars
@@ -455,18 +454,19 @@ DRAW.Archer = {
 		pen.disc(50, 54, 15, pen.gold)
 		pen.disc(48, 52, 9, pen.hot)
 	end,
-	DragonFury = function(pen) -- the dragon is wound around the arrow
-		arrow(pen, 52, 52, 180, 1.95, pen.hot, pen.gold)
-		local body = {}
-		for i = 0, 18 do
-			local t = i / 18
-			body[i + 1] = v2(50 + cos(t * 9.6 + 0.6) * (25 - t * 5), 90 - t * 56)
+	DragonFury = function(pen) -- an arrow whose head is the dragon, his body around the shaft
+		for _, flip in ipairs({ false, true }) do
+			pen.shape(put({ { 2, 78 }, { 16, 68 }, { 19, 84 }, { 5, 97 } }, 50, 0, 1, 0, flip), pen.gold, pen.glow)
 		end
-		pen.line(body, 17, pen.ink)
-		pen.line(body, 10.5, pen.glow)
-		pen.line(body, 3.6, pen.gold)
-		pen.line({ v2(50, 40), v2(50, 58) }, 7, pen.hot)
-		face(pen, 34, 24, 0.44)
+		pen.line({ v2(50, 40), v2(50, 95) }, 11, pen.ink)
+		pen.line({ v2(50, 40), v2(50, 94) }, 5.5, pen.hot)
+		for i, y in ipairs({ 82, 66 }) do -- the turns that pass in front
+			local body = { v2(24, y - 1), v2(38, y + 3), v2(60, y - 4), v2(76, y - 13) }
+			pen.line(body, 16 - i, pen.ink)
+			pen.line(body, 10.5 - i, pen.glow)
+			pen.line(body, 3.4, pen.gold)
+		end
+		face(pen, 50, 32, 0.66)
 	end,
 	CelestialEdge = function(pen) -- a bow made of stars
 		local bow = { { 34, 8, 12 }, { 62, 20, 9 }, { 76, 48, 13 }, { 64, 78, 9 }, { 38, 93, 12 } }
@@ -540,13 +540,14 @@ DRAW.Tank = {
 	VoidReaper = function(pen) -- body of nothing
 		pen.ring(50, 46, 47, 15, -14, 13, pen.ink)
 		pen.ring(50, 46, 47, 15, -14, 7, pen.gold)
-		pen.shape(mirrored({ v2(50, 8), v2(38, 12), v2(33, 26), v2(37, 40), v2(16, 48), v2(6, 66), v2(8, 97), v2(50, 97) }), pen.deep, pen.ink)
+		pen.shape(mirrored({ v2(50, 8), v2(38, 12), v2(33, 26), v2(37, 40), v2(16, 48), v2(6, 66), v2(8, 97), v2(50, 97) }), pen.glow, pen.deep)
+		pen.shape(mirrored({ v2(50, 14), v2(41, 18), v2(38, 27), v2(42, 36), v2(50, 40) }), pen.ink)
 		for _, flip in ipairs({ false, true }) do
-			pen.shape(put({ { 3, 0 }, { 13, -6 }, { 11, 2 } }, 50, 27, 1, 0, flip), pen.hot)
+			pen.shape(put({ { 3, 0 }, { 11, -5 }, { 9, 2 } }, 50, 27, 1, 0, flip), pen.hot)
 		end
-		pen.disc(50, 70, 15, pen.glow)
-		pen.disc(50, 70, 9.5, pen.ink)
-		pen.shape(star(50, 70, 9, 3, 4), pen.hot)
+		pen.disc(50, 73, 15, pen.gold)
+		pen.disc(50, 73, 11, pen.ink)
+		pen.shape(star(50, 73, 9, 3, 4), pen.hot)
 		pen.ring(50, 46, 47, 15, -14, 13, pen.ink, true)
 		pen.ring(50, 46, 47, 15, -14, 7, pen.gold, true)
 	end,
@@ -588,7 +589,7 @@ end
 local BUFFS = {
 	Power = { rgb(255, 84, 28), rgb(255, 206, 84), function(pen)
 		flame(pen, 50, 46, 1.36, 0)
-		sword(pen, 50, 56, 180, 1.1, pen.hot, pen.pale)
+		sword(pen, 50, 56, 180, 0.94, pen.hot, pen.gold)
 	end },
 	Speed = { rgb(36, 206, 142), rgb(178, 255, 208), DRAW.Archer.RustySword },
 	Haste = { rgb(244, 178, 20), rgb(255, 244, 130), function(pen)

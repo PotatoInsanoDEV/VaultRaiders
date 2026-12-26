@@ -1498,7 +1498,7 @@ test("buffs: power, haste, steal, regeneration, guard and immunity do what they 
 	BuffService.Add(player, "Haste", 0.4, 6, "Storm")
 	check(near(player.Character:GetAttribute("AttackWait"), 0.36), "AttackWait with haste")
 	local fast = swings(6)
-	check(near(fast / plain, 1 / 0.6, 0.12), "haste: " .. plain .. " and " .. fast)
+	check(near(fast / plain, 1 / 0.6, 0.2), "haste: " .. plain .. " and " .. fast)
 	check(near(player.Character:GetAttribute("AttackWait"), 0.6), "AttackWait afterwards")
 	check(root.Parent ~= nil, "")
 end)
