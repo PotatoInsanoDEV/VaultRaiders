@@ -67,7 +67,7 @@ Nada da lista "fora do Studio" foi visto dentro do Roblox ainda.
 | Combate no servidor: mira, segunda habilidade, buffs (`BuffService`) | Pronto e testado |
 | Mira no cliente (`Aim`, `AimMarks.client`, `Attack.client`) | Pronta, **ainda não ligada** ao SkillBar e ao Main |
 | Desenhos das primeiras habilidades | Guerreiro e Arqueiro prontos. Mago e Guardião escritos; o agente foi parado na conferência final das imagens |
-| Desenhos das segundas habilidades de ataque (`SkillArt/Second.lua`) | Escritos; parado na conferência final. Conferir se SkillFx carrega este arquivo |
+| Desenhos das segundas habilidades de ataque (`SkillArt/Second.lua`) | Escritos; parado na conferência final. **Não ligados**: `artOf` em `SkillFx.lua` só procura no arquivo da classe; falta procurar também em `Second.lua` (uma tabela por classe) |
 | Buffs: aura, ícones e painel (`BuffAura.client`, `BuffArt`, `BuffLook`, `BuffPieces`, `BuffIcons`, `BuffHud.client`) | Escritos; parado ao conferir o painel (`BuffHud`) em 3 telas |
 | Drops e eventos (`LootData`, `EventService`, `EventHud.client`, `EventWorld.client`, `EventArt`) | Escritos; parado na conferência final |
 
