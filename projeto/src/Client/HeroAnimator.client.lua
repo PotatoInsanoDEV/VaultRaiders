@@ -28,7 +28,7 @@ end
 
 -- The skill behind an action, or nil when it is another kind of move.
 local function skillOf(character, action)
-	return action and string.sub(action, 1, 5) == "Skill" and WeaponSkills.Get(character:GetAttribute("Class"), character:GetAttribute("WeaponSkill")) or nil
+	return action and string.sub(action, 1, 5) == "Skill" and WeaponSkills.Get(character:GetAttribute("Class"), character:GetAttribute("ActionSkill") or character:GetAttribute("WeaponSkill")) or nil
 end
 
 local function stateOf(character)

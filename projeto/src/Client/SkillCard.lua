@@ -16,6 +16,7 @@ local ItemData = require(Modules:WaitForChild("ItemData"))
 local WeaponSkills = require(Modules:WaitForChild("WeaponSkills"))
 local Kit = require(script.Parent:WaitForChild("HudKit"))
 local SkillIcons = require(script.Parent:WaitForChild("SkillIcons"))
+require(script.Parent:WaitForChild("BuffIcons")) -- the icons of the second skills
 
 local SkillCard = {}
 

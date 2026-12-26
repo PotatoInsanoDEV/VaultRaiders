@@ -151,12 +151,15 @@ end)
 
 ---------------------------------------------------------------- baking ahead
 local function prepare(character)
-	local class, skillId = character:GetAttribute("Class"), character:GetAttribute("WeaponSkill")
-	local skill = class and skillId and WeaponSkills.Get(class, skillId)
-	if skill then
-		SkillFx.prepare(class, skillId)
-		if character:GetAttribute("Awakened") then
-			Energy.prepare(Art.palette(skill), { "thorns" })
+	local class = character:GetAttribute("Class")
+	for _, name in ipairs({ "WeaponSkill", "WeaponSkill2" }) do
+		local skillId = character:GetAttribute(name)
+		local skill = class and skillId and WeaponSkills.Get(class, skillId)
+		if skill then
+			SkillFx.prepare(class, skillId)
+			if character:GetAttribute("Awakened") then
+				Energy.prepare(Art.palette(skill), { "thorns" })
+			end
 		end
 	end
 end
@@ -174,7 +177,7 @@ local function watch(character)
 			end)
 		end
 	end
-	for _, name in ipairs({ "Class", "WeaponSkill", "Awakened" }) do
+	for _, name in ipairs({ "Class", "WeaponSkill", "WeaponSkill2", "Awakened" }) do
 		character:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

@@ -327,7 +327,7 @@ local function newNumber()
 	return number
 end
 
-local function showNumber(position, amount)
+local function showNumber(position, amount, _, critical)
 	if not (art.normal and art.big and art.burst) then
 		return
 	end
@@ -338,7 +338,7 @@ local function showNumber(position, amount)
 	local turn = number.turn
 
 	local text = tostring(clamp(math.floor(amount + 0.5), 1, 99999))
-	local big = amount >= 60
+	local big = critical == true or amount >= 60
 	local size = 0.5 + 0.55 * clamp(math.log(amount + 1) / math.log(260), 0, 1.2)
 	for i, label in ipairs(number.digits) do
 		label.Visible = i <= #text

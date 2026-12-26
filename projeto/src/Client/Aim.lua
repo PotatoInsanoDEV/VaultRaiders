@@ -605,7 +605,8 @@ function Aim.spot(which)
 
 	if shape == "spot" then
 		if not byTap and not (Aim.over and not byFinger) then
-			raw = drawn(raw, byFinger and 9 or 4.5, byFinger and 0.6 or 0.4)
+			local help = byFinger or Aim.locked()
+			raw = drawn(raw, help and 9 or 4.5, help and 0.6 or 0.4)
 		end
 		local point, beyond = Aim.clamp(feet, raw, reach)
 		spot.point, spot.beyond = onFloor(point), beyond
@@ -616,7 +617,7 @@ function Aim.spot(which)
 		spot.preys = skill.Kind == "Buff" and not skill.Damage and {} or Aim.inCircle(Aim.monsters, feet, radius)
 	else
 		if not byTap then
-			direction = steered(direction, reach, rad(byFinger and 14 or 5), byFinger and 0.8 or 0.6)
+			direction = steered(direction, reach, rad(byFinger and 14 or Aim.locked() and 9 or 5), byFinger and 0.8 or 0.6)
 		end
 		spot.direction = direction
 		spot.point = onFloor(feet + direction * reach)
@@ -834,16 +835,40 @@ end)
 
 ---------------------------------------------------------------- every frame
 local nextScan = 0
+local HIGH = 0.33 -- of the screen: over the hero's head when the crosshair cannot be moved
+local SHOULDER = v3(1.6, 1.3, 0) -- the camera beside him then, so that he hides nobody
+
+-- Shift lock: the mouse stays in the middle of the screen and turns the camera.
+function Aim.locked()
+	return not Aim.pretend and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
+
+local function firstPerson()
+	local camera = workspace.CurrentCamera
+	return (camera.CFrame.Position - camera.Focus.Position).Magnitude < 1.5
+end
+
+local offset, shouldered = Vector3.zero, nil -- what was added to the camera of this humanoid
+local function shoulder(dt)
+	local goal = humanoid and Aim.fight and Aim.locked() and not firstPerson() and SHOULDER or Vector3.zero
+	if shouldered ~= humanoid then
+		offset, shouldered = Vector3.zero, humanoid
+	end
+	if humanoid and (goal - offset).Magnitude > 0.001 then
+		offset = (goal - offset).Magnitude < 0.02 and goal or offset:Lerp(goal, 1 - math.exp(-dt * 10))
+		humanoid.CameraOffset = offset
+	end
+end
 
 local function where() -- the crosshair wants to be here
 	if Aim.pretend then
 		return Aim.pretend
 	end
 	local view = workspace.CurrentCamera.ViewportSize
-	if not Aim.touch then
+	if not Aim.touch and not Aim.locked() then
 		return UserInputService:GetMouseLocation()
 	end
-	return v2(view.X * 0.5, view.Y * 0.4)
+	return v2(view.X * 0.5, view.Y * (firstPerson() and 0.5 or HIGH))
 end
 
 function Aim.step(dt)
@@ -883,7 +908,8 @@ function Aim.step(dt)
 
 	local camera = workspace.CurrentCamera
 	local screen = where()
-	Aim.over = Aim.at(screen, Aim.touch and 54 or 8)
+	shoulder(dt)
+	Aim.over = Aim.at(screen, Aim.touch and 54 or Aim.locked() and 24 or 8)
 	local eye, way = Aim.ray(camera, screen)
 	local spot = Aim.meet(eye, way, Aim.feet.Y)
 	if not spot or (spot - Aim.feet).Magnitude > 400 then

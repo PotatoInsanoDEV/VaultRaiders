@@ -340,6 +340,11 @@ end)
 function Kit.ClosePanel()
 	show(nil)
 end
+function Kit.OpenForge() -- the recipes, from the window of the blacksmith
+	if data and data.Class and not Kit.Trading then
+		show("Forge")
+	end
+end
 
 -- The hero trying things on, left of the list; call it before startList. Returns
 -- try(slot, id, color): shows the player's look with that "Weapon" or "Skin" instead,
@@ -808,44 +813,9 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
 
 ---------------------------------------------------------------- input
-local function enemyFrom(object)
-	while object and object ~= workspace do
-		if object:GetAttribute("Archetype") then
-			return object
-		end
-		object = object.Parent
-	end
-	return nil
-end
-
--- raycast from the input's own position: reliable for both mouse and touch
-local function enemyAt(position)
-	local camera = workspace.CurrentCamera
-	local ray = camera:ScreenPointToRay(position.X, position.Y)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character }
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
-	return hit and enemyFrom(hit.Instance)
-end
-
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or choosing or Kit.Showing then
-		return
-	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		if openPanel then
-			return
-		end
-		local enemy = enemyAt(input.Position)
-		if enemy then
-			Remotes.Get("RequestAttack"):FireServer(enemy)
-		end
-	end
-end)
-
+-- blows and skills: Attack.client, SkillBar.client and Aim
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
-	local names = { ShopPrompt = "Shop", ForgePrompt = "Forge", GuildBoardPrompt = "Guild" }
+	local names = { ShopPrompt = "Shop", GuildBoardPrompt = "Guild" } -- ForgePrompt: Blacksmith.client
 	if Kit.Trading then
 		return
 	elseif data and data.Class and names[prompt.Name] then
@@ -865,8 +835,8 @@ local function applyData(newData)
 		end
 	elseif choosing then
 		setChoosing(false)
-		showToast(touch and "Toque nos inimigos para atacar. Os botões à direita usam seus poderes."
-			or "Clique nos inimigos para atacar. Use Q, R e F para seus poderes.", "info")
+		showToast(touch and "Segure o botão de ataque para bater. Segure um poder e arraste para mirar."
+			or "Segure o clique para atacar. Segure Q, C ou R para mirar e solte para usar. F desperta.", "info")
 	elseif panelUpdate then
 		panelUpdate()
 	end
@@ -910,7 +880,7 @@ end
 
 Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind)
 	-- SkillBar shows the time left on the button
-	if kind ~= "awaken" and not string.match(text, "^Habilidade em recarga") then -- the awakening has its own banner
+	if kind ~= "awaken" and not string.match(text, "abilidade em recarga") then -- the awakening has its own banner
 		local message, icon = foundMaterial(prettify(text))
 		showToast(message, kind, icon or foundWeapon(message))
 	end

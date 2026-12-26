@@ -20,7 +20,7 @@ Foto do projeto tirada em 26/12/2026, à noite. O trabalho **passou para o PC do
 | `continuar/relatorios/` | O que cada agente entregou e o que falta ligar (em inglês) |
 | `continuar/roteiros/` | As instruções completas dadas aos agentes, para repetir uma parte se precisar |
 
-O PC antigo não mexe mais no código. Continue só neste. Repositório: https://github.com/PotatoInsanoDEV/VaultRaiders
+**Em andamento no PC antigo:** mapas maiores das duas masmorras (`CatacombBuilder`, `ArenaBuilder`, `Arena/Catacombs`, `Arena/Vault`, `RoomService`, `WaveService`, `DungeonData`, `WaveData`). Não mexer nesses arquivos até chegar aqui. Repositório: https://github.com/PotatoInsanoDEV/VaultRaiders
 
 ---
 
@@ -65,9 +65,9 @@ Nada da lista "fora do Studio" foi visto dentro do Roblox ainda.
 | Altar, passivas, preview VER, auras, transformações por arma | Prontos, testados fora do Studio |
 | Ferreiro (nível e refino) | Pronto e revisado, servidor já ligado. **Falta** ligar no Main (2 linhas) e o brilho em +4, +7 e +10, prometido na janela: ninguém lê o atributo `WeaponRefine` no cliente |
 | Combate no servidor: mira, segunda habilidade, buffs (`BuffService`) | Pronto e testado |
-| Mira no cliente (`Aim`, `AimMarks.client`, `Attack.client`) | Pronta, **ainda não ligada** ao SkillBar e ao Main |
+| Mira no cliente (`Aim`, `AimMarks.client`, `Attack.client`) e segunda habilidade (tecla C) | **Ligadas** ao SkillBar, Main, SkillCasts, SkillFx e HeroAnimator em 26/12. Câmera travada: mira a 33% da altura e câmera no ombro. Falta ver no Studio |
 | Desenhos das primeiras habilidades | Guerreiro e Arqueiro prontos. Mago e Guardião escritos; o agente foi parado na conferência final das imagens |
-| Desenhos das segundas habilidades de ataque (`SkillArt/Second.lua`) | Escritos; parado na conferência final. **Não ligados**: `artOf` em `SkillFx.lua` só procura no arquivo da classe; falta procurar também em `Second.lua` (uma tabela por classe) |
+| Desenhos das segundas habilidades de ataque (`SkillArt/Second.lua`) | Escritos; parado na conferência final. Ligados em `SkillFx.lua` |
 | Buffs: aura, ícones e painel (`BuffAura.client`, `BuffArt`, `BuffLook`, `BuffPieces`, `BuffIcons`, `BuffHud.client`) | Escritos; parado ao conferir o painel (`BuffHud`) em 3 telas |
 | Drops e eventos (`LootData`, `EventService`, `EventHud.client`, `EventWorld.client`, `EventArt`) | Escritos; parado na conferência final |
 
@@ -76,12 +76,10 @@ Os agentes parados não deixaram relatório: magias-Mage, magias-Tank, buffs, at
 ### O que falta, em ordem
 1. Revisar as 5 partes paradas acima (ler o código, gerar as imagens, corrigir).
 2. Ligar as partes. As linhas exatas estão em `continuar/relatorios/`:
-   - `mira.md` e `combate.md`: `Main.client.lua` (tirar o clique que chama `RequestAttack`, senão bate duas vezes), `SkillBar.client.lua` (segundo botão, tecla C, segurar e soltar com `Aim`), `HeroAnimator.client.lua`, `SkillCasts.client.lua`, `SkillFx.lua` (crescer com `SkillReach`), `Vfx.client.lua`.
-   - `ferreiro-prova.md`: `ForgePrompt` e `Kit.OpenForge` no Main; mostrar nível e refino na loja e na troca. **Não** rodar o `wire.py` citado no relatório antigo.
-   - `passivas.md`: `PassiveTree.Enlarge`. Escolher uma só forma de crescer o desenho, para não crescer duas vezes.
+   - Mira, tecla C, `SkillReach` no desenho e `Kit.OpenForge`: **já feito**.
+   - `ferreiro-prova.md`: mostrar nível e refino na loja e na troca. **Não** rodar o `wire.py` citado no relatório antigo.
    - Segunda habilidade nas janelas: cartão, loja, altar (escolher Q ou C), troca, VER.
    - Textos antigos do altar que dizem que a loja e a forja dão armas boas.
-   - `tools/preview/gui.mjs`: juntar as duas mudanças de `continuar/rascunhos/mira/gui2.mjs`.
 3. Rodar todos os testes e corrigir.
 4. Equilíbrio: o Arqueiro ficou forte demais nos testes (vence sem supremo; os outros três não), e os supremos somam o bônus inteiro da arma a cada golpe.
 5. Testar no Studio: Q e C de várias armas, mira, buffs, auras, transformações, altar, ferreiro, passivas, VER, evento, drops, chefe, morte e volta, **troca com 2 jogadores** (Servidor local), **celular** (emulador) e o desempenho.

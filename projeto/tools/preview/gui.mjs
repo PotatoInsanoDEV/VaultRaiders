@@ -12,7 +12,7 @@ const data = T(null, { Class: opt("noclass") ? undefined : cls, Level: 12, XP: 4
 if (rest.includes("--noclass")) data.map.delete("Class");
 Inst.prototype.$InvokeServer = function () { return this.p.Name === "GetPlayerData" ? data : data.get("Replies")?.get(this.p.Name); }; // a scene may set DATA.Replies = { RemoteName = answer }
 Inst.prototype.$GetGuiInset = () => new Vector2(0, inset);
-boot(); UD.p.TouchEnabled = touch;
+boot(); R.addTree(path.join(R.ROOT, "src/Server"), R.folder("Server", service("ServerScriptService"))); workspace.p.CurrentCamera && (workspace.p.CurrentCamera.p.ViewportSize = new Vector2(W, H)); UD.p.TouchEnabled = touch;
 const run = runScene(path.resolve(scene), { DATA: data, CLASS: cls, TOUCH: touch, MODE: opt("mode") }); const limit = sim.now + 90; while (!run.done && !sim.failed && sim.now < limit) step();
 if (!run.done) { console.log("scene did not finish", sim.failed); process.exit(1); }
 const impact = new TTF("C:/Windows/Fonts/impact.ttf"), sans = new TTF("C:/Windows/Fonts/segoeuib.ttf");

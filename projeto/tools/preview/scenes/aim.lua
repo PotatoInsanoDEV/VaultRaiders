@@ -143,6 +143,26 @@ if words[1] == "test" then
 	check("a tap on a phone finds them alone", Aim.press("Second") and #Aim.spot("Second").preys == 2 and Aim.release("Second"))
 	module("HudKit").Busy = true
 	check("no aim behind a window", not Aim.press("Ultimate"))
+	-- shift lock: over his head, from behind his shoulder
+	local input, view, soul = game:GetService("UserInputService"), workspace.CurrentCamera.ViewportSize, hero:FindFirstChildOfClass("Humanoid")
+	local function wait90()
+		for _ = 1, 90 do
+			Aim.step(1 / 60)
+		end
+	end
+	workspace.CurrentCamera.Focus = CFrame.new(2000, 4.5, 0)
+	Aim.pretend, Aim.touch, input.MouseBehavior = nil, false, Enum.MouseBehavior.LockCenter
+	wait90()
+	check("locked: crosshair at a third", math.abs(Aim.screen.X - view.X / 2) < 1 and math.abs(Aim.screen.Y - view.Y * 0.33) < 1)
+	check("locked: camera over the shoulder", soul.CameraOffset.X > 1.5 and soul.CameraOffset.Y > 1.2)
+	workspace.CurrentCamera.Focus = workspace.CurrentCamera.CFrame
+	wait90()
+	check("first person: crosshair in the middle", math.abs(Aim.screen.Y - view.Y * 0.5) < 1 and soul.CameraOffset.Magnitude < 0.01)
+	workspace.CurrentCamera.Focus = CFrame.new(2000, 4.5, 0)
+	wait90()
+	input.MouseBehavior = Enum.MouseBehavior.Default
+	wait90()
+	check("unlocked: camera back", soul.CameraOffset.Magnitude < 0.01)
 	print(string.format("aim: %d passed, %d failed", passed, failed))
 	return { shots = { { from = v3(0, 5, 5), to = zero } } }
 end

@@ -1,5 +1,5 @@
--- Skill buttons at the bottom right: Q skill of the weapon, R ultimate, F awakening.
--- Resting the mouse or a finger on Q shows the card of the skill.
+-- Skill buttons at the bottom right: Q and C the two skills of the weapon, R ultimate, F
+-- awakening. Resting the mouse on Q or C shows the card of the skill.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +10,7 @@ local Remotes = require(Modules:WaitForChild("Remotes"))
 local ClassData = require(Modules:WaitForChild("ClassData"))
 local WeaponSkills = require(Modules:WaitForChild("WeaponSkills"))
 local Kit = require(script.Parent:WaitForChild("HudKit"))
+local Aim = require(script.Parent:WaitForChild("Aim"))
 local SkillCard = require(script.Parent:WaitForChild("SkillCard"))
 local Palettes = require(script.Parent:WaitForChild("Heroes"):WaitForChild("Palettes"))
 
@@ -19,7 +20,7 @@ local WHITE = Color3.new(1, 1, 1)
 local DIM = Color3.fromRGB(120, 108, 108)
 local SMALL, BIG = 88, 118 -- button sizes before scaling
 local CENTER = Vector2.new(0.5, 0.5)
-local NAMES = { Ability = "PODER", Ultimate = "SUPREMO", Awakening = "DESPERTAR" } -- until the icons are painted
+local NAMES = { Ability = "PODER", Second = "PODER 2", Ultimate = "SUPREMO", Awakening = "DESPERTAR" } -- until the icons are painted
 local FIRE = UserInputService.TouchEnabled and 1.38 or 1.5 -- flames against the ultimate button
 
 local player = Players.LocalPlayer
@@ -108,13 +109,15 @@ local function newSlot(kind, key, size, plate, reach)
 end
 
 local ability = newSlot("Ability", "Q", SMALL, "slot", 1.176)
+local second = newSlot("Second", "C", SMALL, "slot", 1.176)
 local ultimate = newSlot("Ultimate", "R", BIG, "orb", 1.143)
 local awakening = newSlot("Awakening", "F", SMALL, "slot", 1.176)
-local slots = { ability, ultimate, awakening }
+local slots = { ability, second, ultimate, awakening }
 
--- light of the element behind the weapon's skill; it bursts when another skill arrives
-local spirit = Kit.picture(ability.button, "burst", centred(1.5, 0))
-local spiritPulse = 0
+-- light of the element behind the weapon's skills; it bursts when another skill arrives
+for _, slot in ipairs({ ability, second }) do
+	slot.spirit, slot.pulse = Kit.picture(slot.button, "burst", centred(1.5, 0)), 0
+end
 
 -- two rings of flame turning against each other while the ultimate is ready
 local backFire = Kit.picture(ultimate.button, "fire", centred(FIRE, 0))
@@ -175,8 +178,9 @@ local function layout()
 	local small, big = SMALL / 2 * layoutScale, BIG / 2 * layoutScale
 	if not touch then
 		place(ultimate, -34 - big, -30 - big)
-		place(ability, -66 - big * 2 - small, -34 - small)
-		place(awakening, -80 - big * 2 - small * 3, -34 - small)
+		place(second, -66 - big * 2 - small, -34 - small)
+		place(ability, -80 - big * 2 - small * 3, -34 - small)
+		place(awakening, -94 - big * 2 - small * 5, -34 - small)
 		return
 	end
 	-- an arc around Roblox's jump button, which is large on tablets; on phones it is
@@ -186,6 +190,7 @@ local function layout()
 	place(ultimate, x - radius - big - 16, y)
 	place(awakening, x, y - radius - small - 14)
 	place(ability, x - small * 2 - 16, y - big - small - 20)
+	place(second, x - small * 4 - 30, y - big - small - 20)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -217,10 +222,9 @@ local function setClass(class)
 	burst.ImageColor3 = colors.glow
 end
 
----------------------------------------------------------------- the skill of the weapon
-local shownSkill
+---------------------------------------------------------------- the two skills of the weapon
 local card, cardUntil = nil, 0
-local held = 0 -- grows with every touch, so a late timer knows it is late
+local resting = 0 -- grows with every visit of the mouse, so a late timer knows it is late
 
 local function hideCard()
 	if card then
@@ -229,71 +233,59 @@ local function hideCard()
 	end
 end
 
-local function showCard(seconds)
+local function showCard(slot, seconds)
 	hideCard()
-	if not shownSkill then
+	if not slot.skill then
 		return
 	end
-	local screen, at = gui.AbsoluteSize, ability.button.Position
-	card = SkillCard.new(gui, shownSkill, { Compact = true, Width = math.min(320, screen.X - 24), AnchorPoint = Vector2.new(1, 1), ZIndex = 9 })
+	local screen, at = gui.AbsoluteSize, slot.button.Position
+	card = SkillCard.new(gui, slot.skill, { Compact = true, Width = math.min(320, screen.X - 24), AnchorPoint = Vector2.new(1, 1), ZIndex = 9 })
 	local right = math.min(screen.X + at.X.Offset + card.Size.X.Offset / 2, screen.X - 12)
 	card.Position = UDim2.fromOffset(right, screen.Y + at.Y.Offset - SMALL / 2 * layoutScale - 24)
 	Kit.tween(make("UIScale", card, { Scale = 0.7 }), 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 	cardUntil = os.clock() + (seconds or 60)
 end
 
-local function setSkill(skill)
-	local before = shownSkill
-	shownSkill = skill
+local function setSkill(slot, skill)
+	local before = slot.skill
+	slot.skill = skill
+	slot.button.Visible = skill ~= nil
 	hideCard()
-	ability.holder:ClearAllChildren()
+	slot.holder:ClearAllChildren()
 	if not skill then
 		return
 	end
-	local name = label(ability.holder, { Display = true, Size = UDim2.fromScale(1, 1), TextSize = 19, Text = NAMES.Ability })
-	SkillCard.icon(ability.holder, skill, { AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.04, 1.04) })
+	local name = label(slot.holder, { Display = true, Size = UDim2.fromScale(1, 1), TextSize = 19, Text = NAMES[slot.kind] })
+	SkillCard.icon(slot.holder, skill, { AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.04, 1.04) })
 	task.delay(1.5, function() -- painted by then, and drawn over it anyway
 		name:Destroy()
 	end)
 	name.ZIndex = 0
-	spirit.ImageColor3 = SkillCard.color(skill)
+	slot.spirit.ImageColor3 = SkillCard.color(skill)
 	if before and before.Class == skill.Class then
-		ability.pop, spiritPulse = 0.9, 1
-		showCard(3.5)
+		slot.pop, slot.pulse = 0.9, 1
+		if slot == ability then -- both change together: one card is enough
+			task.defer(showCard, slot, 3.5)
+		end
 	end
 end
 
-local function rest(seconds)
-	held += 1
-	local mine = held
-	task.delay(seconds, function()
-		if held == mine and not Kit.Busy then
-			ability.told = true
-			showCard()
-		end
-	end)
-end
-local function leave()
-	held += 1
-	hideCard()
-end
-if touch then
-	ability.button.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch then
-			ability.told = false
-			rest(0.4)
-		end
-	end)
-	ability.button.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch then
-			leave()
-		end
-	end)
-else
-	ability.button.MouseEnter:Connect(function()
-		rest(0.25)
-	end)
-	ability.button.MouseLeave:Connect(leave)
+if not touch then -- a finger that rests on a button is aiming
+	for _, slot in ipairs({ ability, second }) do
+		slot.button.MouseEnter:Connect(function()
+			resting += 1
+			local mine = resting
+			task.delay(0.25, function()
+				if resting == mine and not Kit.Busy and not Aim.held then
+					showCard(slot)
+				end
+			end)
+		end)
+		slot.button.MouseLeave:Connect(function()
+			resting += 1
+			hideCard()
+		end)
+	end
 end
 
 local function startCooldown(slot, seconds, total)
@@ -365,18 +357,24 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	local now = os.clock()
-	local skill = WeaponSkills.Get(class, character:GetAttribute("WeaponSkill") or "RustySword")
-	if skill ~= shownSkill then
-		setSkill(skill)
+	local other = character:GetAttribute("WeaponSkill2")
+	local skill, skill2 = WeaponSkills.Get(class, character:GetAttribute("WeaponSkill") or "RustySword"), other and WeaponSkills.Get(class, other) or nil
+	if skill2 ~= second.skill or second.button.Visible ~= (skill2 ~= nil) then
+		setSkill(second, skill2)
+	end
+	if skill ~= ability.skill then
+		setSkill(ability, skill)
 	end
 	if card and (now > cardUntil or Kit.Busy) then
 		hideCard()
 	end
-	local awakeLight = drawCooldown(ability, now)
-	spiritPulse *= math.max(0, 1 - dt * 2.2)
-	local reach = (awakeLight and 1.5 or 1.3) + spiritPulse * 1.5 + math.sin(now * 3) * 0.05
-	spirit.Size, spirit.Rotation = UDim2.fromScale(reach, reach), now * 24 % 360
-	spirit.ImageTransparency = awakeLight and 0.15 or 0.6
+	for i, slot in ipairs({ ability, second }) do
+		local awake = drawCooldown(slot, now)
+		slot.pulse *= math.max(0, 1 - dt * 2.2)
+		local reach = (awake and 1.5 or 1.3) + slot.pulse * 1.5 + math.sin(now * 3 + i) * 0.05
+		slot.spirit.Size, slot.spirit.Rotation = UDim2.fromScale(reach, reach), now * 24 % 360
+		slot.spirit.ImageTransparency = awake and 0.15 or 0.6
+	end
 	local charged = drawCooldown(ultimate, now)
 	frontFire.Visible, backFire.Visible = charged, charged
 	if charged then
@@ -392,57 +390,54 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 ---------------------------------------------------------------- input
-local lastAbility = 0
-
-local function useAbility()
-	local now = os.clock()
-	if ability.told and touch then -- the finger was only asking
-		ability.told = false
-		return
-	end
-	if not Kit.Busy and now >= (ability.readyAt or 0) and now - lastAbility > 0.4 then
-		lastAbility = now
-		Remotes.Get("RequestAbility"):FireServer()
-	end
-end
-
-local function useUltimate()
-	if not Kit.Busy and os.clock() >= (ultimate.readyAt or 0) then
-		Remotes.Get("RequestUltimate"):FireServer()
-	end
-end
+-- The skills that are aimed: hold to see where they fall, let go to cast (Client/Aim).
+Aim.button(ability.button, "First")
+Aim.button(second.button, "Second")
+Aim.button(ultimate.button, "Ultimate")
+local AIMED = { [Enum.KeyCode.Q] = "First", [Enum.KeyCode.C] = "Second", [Enum.KeyCode.R] = "Ultimate" }
 
 local function useAwakening()
 	if not Kit.Busy and awakening.ready then
 		Remotes.Get("RequestAwaken"):FireServer()
 	end
 end
-
-local KEYS = { [Enum.KeyCode.Q] = useAbility, [Enum.KeyCode.R] = useUltimate, [Enum.KeyCode.F] = useAwakening }
-ability.button.Activated:Connect(useAbility)
-ultimate.button.Activated:Connect(useUltimate)
 awakening.button.Activated:Connect(useAwakening)
+
 UserInputService.InputBegan:Connect(function(input, processed)
-	local use = KEYS[input.KeyCode]
-	if use and not processed and shownClass then
-		use()
+	if processed or not shownClass then
+		return
+	end
+	if AIMED[input.KeyCode] then
+		Aim.press(AIMED[input.KeyCode])
+	elseif input.KeyCode == Enum.KeyCode.F then
+		useAwakening()
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if AIMED[input.KeyCode] then
+		Aim.release(AIMED[input.KeyCode])
 	end
 end)
 
-Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind)
+local SLOTS = { ability = ability, ability2 = second, ultimate = ultimate }
+Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind, seconds)
 	local class = currentClass()
-	if not class or not shownSkill then
+	if not class or type(text) ~= "string" then
 		return
 	end
-	local info = ClassData[class]
-	if kind == "ability" then
-		startCooldown(ability, shownSkill.Cooldown, shownSkill.Cooldown)
-	elseif kind == "ultimate" then
-		startCooldown(ultimate, info.Ultimate.Cooldown, info.Ultimate.Cooldown)
+	local slot = SLOTS[kind]
+	if slot then
+		local length = tonumber(seconds) or slot.skill and slot.skill.Cooldown or ClassData[class].Ultimate.Cooldown
+		startCooldown(slot, length, length)
+		if slot.skill and slot.skill.Buff and slot.skill.Buff.Ready then
+			ability.readyAt = 0 -- this one gives the first skill back
+		end
 	end
 	-- the server says how long is left when it refuses an early request
-	local remaining = string.match(text, "^Habilidade em recarga %((%d+)s%)")
-	if remaining then
-		startCooldown(ability, tonumber(remaining), math.max(shownSkill.Cooldown, tonumber(remaining)))
+	local which, left = string.match(text, "^(.-) em recarga %((%d+)s%)")
+	local late = which == "Habilidade" and ability or which == "Segunda habilidade" and second or nil
+	if late then
+		left = tonumber(left)
+		startCooldown(late, left, math.max(late.skill and late.skill.Cooldown or 0, left))
 	end
 end)

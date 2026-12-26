@@ -81,7 +81,9 @@ local function layout()
 	end
 	local scale = math.clamp(math.min(screen.X / 960, screen.Y / 540), 0.65, 1.15)
 	rowScale.Scale = math.max(scale, 0.78) -- the numbers stay readable
-	row.Position = UDim2.new(0.5, 0, 1, (screen.Y > screen.X and -356 or -66) * scale)
+	-- the four skill buttons take 480 from the right: on a narrow screen the row goes over them
+	local free = screen.X / 2 - 480 * scale > 110 * rowScale.Scale
+	row.Position = UDim2.new(0.5, 0, 1, (screen.Y > screen.X and -356 or free and -66 or -150) * scale)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()

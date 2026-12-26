@@ -6,7 +6,7 @@
 --       down to the floor (2.8, or the caster's own) }. cast.stop() ends it early.
 --   SkillFx.prepare(class, skillId)   bakes its meshes ahead; yields until they are ready
 --
--- The drawings live in SkillArt/<Class>, those of the skills that strengthen (Kind Buff and
+-- The drawings live in SkillArt/<Class>, the second skills that attack in SkillArt/Second, those of the skills that strengthen (Kind Buff and
 -- the second ones of Kind Ward) in BuffArt. In a demonstration, quiet, these also show what
 -- stays on the hero (BuffLook) for a while; in the fight BuffAura does. One that is missing or fails is replaced by the
 -- simple effect of its Kind below, so a skill always shows something.
@@ -14,6 +14,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local WeaponSkills = require(Modules:WaitForChild("WeaponSkills"))
+local PassiveTree = require(Modules:WaitForChild("PassiveTree"))
 local Energy = require(script.Parent:WaitForChild("Energy"))
 local SkillArt = script.Parent:WaitForChild("SkillArt")
 local Art = require(SkillArt:WaitForChild("Kit"))
@@ -215,13 +216,34 @@ local NEEDS = { -- [Kind] = pieces, group of Energy besides the common ones
 }
 
 ---------------------------------------------------------------- playing
-local function artOf(class, skillId)
-	local module = SkillArt:FindFirstChild(class)
-	local ok, list = pcall(require, module)
+local function listOf(name)
+	local ok, list = pcall(require, SkillArt:FindFirstChild(name))
 	if not ok then
-		warn("[SkillFx] " .. class .. ": " .. tostring(list))
+		warn("[SkillFx] " .. name .. ": " .. tostring(list))
 	end
-	return ok and list[skillId] or BuffArt.of(class, skillId)
+	return ok and list or {}
+end
+
+local function artOf(class, skillId)
+	local skill = WeaponSkills.Get(class, skillId)
+	if skill and skill.Second then
+		return (listOf("Second")[class] or {})[skillId] or BuffArt.of(class, skillId)
+	end
+	return listOf(class)[skillId]
+end
+
+-- As large as the server counts it (SkillService): the passives of the caster are in his
+-- attribute. The range stays, except for the skills that find their own monsters.
+local function sized(skill, character)
+	local reach = character and character:GetAttribute("SkillReach") or 1
+	if reach == 1 then
+		return skill
+	end
+	local large = PassiveTree.Enlarge(skill, reach)
+	if skill.Kind ~= "Chain" and skill.Kind ~= "Volley" then
+		large.Range = skill.Range
+	end
+	return large
 end
 
 local WORN = 2.6 -- seconds the lasting look is shown in a demonstration
@@ -279,6 +301,7 @@ function SkillFx.play(class, skillId, origin, target, character, aimed, options)
 		return nil
 	end
 	local art = artOf(class, skillId)
+	skill = sized(skill, character)
 	local cast = Art.castOf(origin, target, Art.palette(skill), character, {
 		skill = skill, class = class, aimed = aimed, quiet = options and options.quiet, drop = options and options.drop,
 	})
